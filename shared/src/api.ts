@@ -55,6 +55,8 @@ export type BookDetail = BookRef & {
   sessionsCount: number;
   /** Session active de ce livre, s'il y en a une. */
   activeSessionId: number | null;
+  /** Une session terminée de ce livre est en cours de consolidation (notes, synthèse). */
+  updating: boolean;
 };
 
 /** Un résultat de recherche Open Library (écran 2). */
@@ -166,6 +168,28 @@ export type EndSessionResponse = {
   deleted: boolean;
 };
 
+/** Données de l'écran 5 (fin de session). */
+export type SessionSummary = {
+  id: number;
+  number: number;
+  status: SessionStatus;
+  consolidationStep: 'notes' | 'synthesis' | null;
+  /** Message de l'échec de la consolidation (« Relancer » possible). */
+  error: string | null;
+  book: BookRef;
+  durationMinutes: number;
+  /** Captures `done` (« pages lues »). */
+  pagesRead: number;
+  passagesCount: number;
+  /** Captures encore lues par l'IA : la consolidation les attend. */
+  pendingCaptures: number;
+  /** Captures en erreur, ignorées par la consolidation. */
+  ignoredCaptures: number;
+  /** Notes créées par la session ou ayant reçu un de ses passages. */
+  notes: { id: number; title: string }[];
+  comment: string | null;
+};
+
 export const updateSessionBodySchema = z.object({
   comment: z
     .string()
@@ -192,3 +216,79 @@ export const textCaptureBodySchema = z.object({
     .transform((value) => value ?? null),
 });
 export type TextCaptureBody = z.input<typeof textCaptureBodySchema>;
+
+// --- Notes ---------------------------------------------------------------------
+
+export type PassageDto = {
+  id: number;
+  text: string;
+  page: number | null;
+  /** Coupé ou en partie illisible : « peu lisible ». */
+  unclear: boolean;
+};
+
+export type NoteDto = {
+  id: number;
+  title: string;
+  reformulation: string;
+  comment: string | null;
+  /** Modifiée à la main : l'IA ne la réécrit plus. */
+  userEdited: boolean;
+  /** Numéro de la session de création (null si elle a disparu). */
+  sessionNumber: number | null;
+  pageStart: number | null;
+  pageEnd: number | null;
+  /** Passages exacts, dans l'ordre des pages. */
+  passages: PassageDto[];
+  createdAt: number;
+  updatedAt: number;
+};
+
+export type NotesResponse = { notes: NoteDto[] };
+
+const noteText = (label: string, max: number) =>
+  z.string().trim().min(1, `${label} ne peut pas être vide.`).max(max, `${label} est trop long.`);
+
+export const updateNoteBodySchema = z.object({
+  title: noteText('Le titre', 200).optional(),
+  reformulation: noteText('La reformulation', 5000).optional(),
+  comment: z
+    .string()
+    .trim()
+    .max(5000, 'Le commentaire est trop long.')
+    .nullish()
+    .transform((value) => (value ? value : null))
+    .optional(),
+});
+export type UpdateNoteBody = z.input<typeof updateNoteBodySchema>;
+
+export const updatePassageBodySchema = z.object({
+  text: noteText('Le passage', 10_000).optional(),
+  page: textCaptureBodySchema.shape.page.optional(),
+});
+export type UpdatePassageBody = z.input<typeof updatePassageBodySchema>;
+
+// --- Synthèse ------------------------------------------------------------------
+
+export type SynthesisDto = {
+  /** Prose ; une expression-clé peut être entourée de ** **. */
+  summary: string;
+  keyIdeas: string[];
+  notesCount: number;
+  generatedAt: number;
+};
+
+export type SynthesisResponse = {
+  synthesis: SynthesisDto | null;
+  /** Une session de ce livre est en cours de consolidation : la synthèse va changer. */
+  updating: boolean;
+};
+
+export const updateSynthesisBodySchema = z.object({
+  summary: noteText('Le résumé', 5000).optional(),
+  keyIdeas: z
+    .array(z.string().trim().min(1, 'Une idée clé ne peut pas être vide.').max(1000))
+    .max(20, 'Vingt idées clés au plus.')
+    .optional(),
+});
+export type UpdateSynthesisBody = z.input<typeof updateSynthesisBodySchema>;

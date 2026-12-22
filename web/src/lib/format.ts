@@ -38,3 +38,22 @@ export function titleInitials(title: string): string {
   const last = words.length > 1 ? words[words.length - 1]! : '';
   return (first[0]! + (last[0] ?? first[1] ?? '')).toUpperCase();
 }
+
+const dayMonth = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' });
+
+/** « 20 déc. ». */
+export const formatDayMonth = (ms: number): string => dayMonth.format(ms);
+
+/** « P. 9 », « P. 21-22 », ou null si aucune page n'est connue. */
+export function pageLabel(start: number | null, end: number | null = start): string | null {
+  if (start === null) return null;
+  return end === null || end === start ? `P. ${start}` : `P. ${start}-${end}`;
+}
+
+/** Découpe « texte **expression** texte » en morceaux, `marked` pour ce qui était entre `**`. */
+export function splitMarked(text: string): { text: string; marked: boolean }[] {
+  return text
+    .split(/\*\*(.+?)\*\*/g)
+    .map((part, index) => ({ text: part, marked: index % 2 === 1 }))
+    .filter((part) => part.text !== '');
+}

@@ -135,3 +135,16 @@ export const IconRetry = (p: IconProps) => (
     <path d="M20 4v5h-5" />
   </Icon>
 );
+
+export const IconPencil = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M15.5 4.5l4 4L8 20H4v-4z" />
+    <path d="M13 7l4 4" />
+  </Icon>
+);
+
+export const IconSparkle = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" />
+  </Icon>
+);

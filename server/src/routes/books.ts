@@ -11,7 +11,7 @@ import {
 import { and, count, desc, eq, isNotNull, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { db } from '../db/client.js';
-import { findActiveSession, toBookRef } from '../db/queries.js';
+import { findActiveSession, isBookUpdating, toBookRef } from '../db/queries.js';
 import { books, captures, notes, readingSessions } from '../db/schema.js';
 import { HttpError, notFound, parseBody, parseId } from '../http.js';
 import { coverFilePath, coverUrlFor, downloadCover } from '../services/covers.js';
@@ -105,7 +105,13 @@ export async function bookRoutes(app: FastifyInstance): Promise<void> {
       .from(readingSessions)
       .where(and(eq(readingSessions.bookId, book.id), eq(readingSessions.status, 'active')))
       .get();
-    return { ...toBookRef(book), notesCount, sessionsCount, activeSessionId: active?.id ?? null };
+    return {
+      ...toBookRef(book),
+      notesCount,
+      sessionsCount,
+      activeSessionId: active?.id ?? null,
+      updating: isBookUpdating(book.id),
+    };
   });
 
   app.patch('/api/books/:id', async (request) => {

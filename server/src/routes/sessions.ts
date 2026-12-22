@@ -2,11 +2,12 @@ import {
   updateSessionBodySchema,
   type EndSessionResponse,
   type SessionDetail,
+  type SessionSummary,
   type StartSessionResponse,
 } from '@trace/shared';
 import { count, eq } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
-import { db } from '../db/client.js';
+import { db, sqlite } from '../db/client.js';
 import { findActiveSession, listCaptures, sessionNumber, toBookRef } from '../db/queries.js';
 import { books, captures, readingSessions } from '../db/schema.js';
 import { HttpError, notFound, parseBody, parseId } from '../http.js';
@@ -78,5 +79,75 @@ export async function sessionRoutes(app: FastifyInstance): Promise<void> {
       .where(eq(readingSessions.id, session.id))
       .run();
     return { deleted: false };
+  });
+}
+
+type SummaryCounts = { pages_read: number; passages_count: number; pending: number; ignored: number };
+
+/** Données de l'écran 5 : chiffres de la session, notes touchées, avancement de la consolidation. */
+function buildSummary(session: ReturnType<typeof getSessionOr404>): SessionSummary {
+  const book = db.select().from(books).where(eq(books.id, session.bookId)).get();
+  if (!book) throw notFound('Livre');
+
+  const counts = sqlite
+    .prepare(
+      `SELECT
+         (SELECT count(*) FROM captures WHERE session_id = :id AND status = 'done') AS pages_read,
+         (SELECT count(*) FROM passages p JOIN captures c ON c.id = p.capture_id
+            WHERE c.session_id = :id AND c.status = 'done') AS passages_count,
+         (SELECT count(*) FROM captures WHERE session_id = :id AND status IN ('uploaded', 'processing')) AS pending,
+         (SELECT count(*) FROM captures WHERE session_id = :id AND status = 'error') AS ignored`,
+    )
+    .get({ id: session.id }) as SummaryCounts;
+
+  // Notes créées par la session, ou ayant reçu un de ses passages, dans l'ordre de la session.
+  const touched = sqlite
+    .prepare(
+      `SELECT n.id, n.title,
+         (SELECT min(c.position * 100000 + p.position) FROM note_passages np
+            JOIN passages p ON p.id = np.passage_id
+            JOIN captures c ON c.id = p.capture_id
+            WHERE np.note_id = n.id AND c.session_id = :id) AS first_seen
+       FROM notes n
+       WHERE n.book_id = :bookId AND (n.session_id = :id OR EXISTS (
+         SELECT 1 FROM note_passages np
+           JOIN passages p ON p.id = np.passage_id
+           JOIN captures c ON c.id = p.capture_id
+           WHERE np.note_id = n.id AND c.session_id = :id))
+       ORDER BY first_seen IS NULL, first_seen, n.id`,
+    )
+    .all({ id: session.id, bookId: book.id }) as { id: number; title: string }[];
+
+  const end = session.endedAt?.getTime() ?? Date.now();
+  return {
+    id: session.id,
+    number: sessionNumber(book.id, session.id),
+    status: session.status,
+    consolidationStep: session.consolidationStep,
+    error: session.error,
+    book: toBookRef(book),
+    durationMinutes: Math.max(1, Math.round((end - session.startedAt.getTime()) / 60_000)),
+    pagesRead: counts.pages_read,
+    passagesCount: counts.passages_count,
+    pendingCaptures: counts.pending,
+    ignoredCaptures: counts.ignored,
+    notes: touched.map((note) => ({ id: note.id, title: note.title })),
+    comment: session.comment,
+  };
+}
+
+export async function sessionSummaryRoutes(app: FastifyInstance): Promise<void> {
+  app.get('/api/sessions/:id/summary', async (request): Promise<SessionSummary> =>
+    buildSummary(getSessionOr404(parseId(request.params))),
+  );
+
+  // Relance une consolidation en erreur : le worker reprend à l'étape enregistrée.
+  app.post('/api/sessions/:id/retry', async (request): Promise<SessionSummary> => {
+    const session = getSessionOr404(parseId(request.params));
+    if (session.status !== 'consolidating' || !session.error) {
+      throw new HttpError(409, 'Cette session n’est pas en erreur.');
+    }
+    db.update(readingSessions).set({ error: null }).where(eq(readingSessions.id, session.id)).run();
+    return buildSummary(getSessionOr404(session.id));
   });
 }

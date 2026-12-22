@@ -1,0 +1,76 @@
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 56px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 18px;
+  background: transparent;
+  color: var(--text);
+  font-size: 17px;
+  font-weight: 500;
+  text-align: left;
+}
+
+.item:active:not(:disabled) {
+  background: var(--surface-2);
+}
+
+.item:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.danger {
+  color: var(--danger);
+}
+
+/* Édition des idées clés */
+
+.ideas {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.idea {
+  display: grid;
+  grid-template-columns: 30px 1fr auto;
+  align-items: start;
+  gap: 10px;
+}
+
+.ideaNumber {
+  padding-top: 14px;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 14px;
+}
+
+.ideaInput {
+  min-height: 104px;
+  padding: 12px 16px;
+  font-size: 16px;
+  /* Hauteur ajustée au texte là où c'est pris en charge. */
+  field-sizing: content;
+}
+
+.remove {
+  width: 40px;
+  height: 40px;
+  margin-top: 8px;
+}

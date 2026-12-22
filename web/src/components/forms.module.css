@@ -1,0 +1,82 @@
+/* Champs de formulaire des feuilles d'édition (note, passage, livre, synthèse). */
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.input,
+.textarea {
+  width: 100%;
+  border: 1.5px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 17px;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.input {
+  height: 56px;
+  padding: 0 20px;
+  border-radius: var(--radius-pill);
+}
+
+.textarea {
+  min-height: 120px;
+  padding: 16px 18px;
+  border-radius: 20px;
+  line-height: 1.5;
+  resize: vertical;
+  field-sizing: content;
+  max-height: 60dvh;
+}
+
+.input:focus,
+.textarea:focus {
+  border-color: var(--accent);
+}
+
+.input[aria-invalid='true'],
+.textarea[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.short {
+  width: 140px;
+}
+
+.hint {
+  color: var(--text-muted);
+  font-size: 15px;
+}
+
+.warning {
+  padding: 14px 18px;
+  border-radius: 18px;
+  background: var(--ai-surface);
+  color: var(--ai);
+  font-size: 15px;
+}
+
+.error {
+  color: var(--danger);
+}
+
+/* Lien d'action discret (ex. « Supprimer la note »). */
+.dangerLink {
+  align-self: flex-start;
+  min-height: var(--tap);
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--danger);
+  font-weight: 600;
+}

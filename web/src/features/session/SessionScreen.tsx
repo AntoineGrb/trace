@@ -101,8 +101,7 @@ export function SessionScreen() {
     endSession.mutate(sessionId, {
       onSuccess: ({ deleted }) => {
         uploadQueue.discardFailed(sessionId);
-        // L'écran 5 (fin de session) arrive à la phase 2 : en attendant, la fiche du livre.
-        void navigate(deleted ? '/' : `/books/${data.book.id}`, { replace: true });
+        void navigate(deleted ? '/' : `/sessions/${sessionId}/end`, { replace: true });
       },
     });
   };
@@ -199,8 +198,8 @@ export function SessionScreen() {
             {!uploading && <IconArrowRight />}
           </Button>
         ) : (
-          <Button variant="cream" block onClick={() => void navigate(`/books/${data.book.id}`)}>
-            Voir le livre
+          <Button variant="cream" block onClick={() => void navigate(`/sessions/${sessionId}/end`)}>
+            Voir le bilan
             <IconArrowRight />
           </Button>
         )}

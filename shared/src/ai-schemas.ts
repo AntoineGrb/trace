@@ -33,3 +33,53 @@ export const extractionOutputSchema = z.object({
     .describe('Les passages extraits, dans l’ordre de lecture.'),
 });
 export type ExtractionOutput = z.infer<typeof extractionOutputSchema>;
+
+/**
+ * Traitement 2 : regroupement des passages d'une session en notes (une par concept).
+ * Les passages sont désignés par leur id : l'IA ne recopie jamais leur texte.
+ */
+export const groupingOutputSchema = z.object({
+  merges: z
+    .array(
+      z.object({
+        passageIds: z
+          .array(z.number().int())
+          .min(2)
+          .describe('Ids de passages consécutifs formant une seule phrase coupée entre deux photos, dans l’ordre.'),
+      }),
+    )
+    .describe('Passages à recoller (liste vide s’il n’y en a pas).'),
+  notes: z
+    .array(
+      z.object({
+        existingNoteId: z
+          .number()
+          .int()
+          .nullable()
+          .describe('Id de la note existante qui reçoit ces passages, ou null pour une nouvelle note.'),
+        title: z.string().min(1).describe('Titre court du concept (3 à 7 mots), sans guillemets.'),
+        reformulation: z
+          .string()
+          .min(1)
+          .describe('Deux à quatre phrases en français, fidèles aux passages.'),
+        passageIds: z.array(z.number().int()).min(1).describe('Ids des passages rattachés à cette note.'),
+      }),
+    )
+    .min(1)
+    .describe('Les notes qui reçoivent des passages de cette session.'),
+});
+export type GroupingOutput = z.infer<typeof groupingOutputSchema>;
+
+/** Traitement 3 : synthèse du livre, régénérée en entier à partir des notes. */
+export const synthesisOutputSchema = z.object({
+  summary: z
+    .string()
+    .min(1)
+    .describe('Résumé en prose, 3 à 5 phrases. Au plus une expression-clé entourée de ** **.'),
+  keyIdeas: z
+    .array(z.string().min(1))
+    .min(1)
+    .max(10)
+    .describe('Idées clés du livre, une phrase chacune.'),
+});
+export type SynthesisOutput = z.infer<typeof synthesisOutputSchema>;

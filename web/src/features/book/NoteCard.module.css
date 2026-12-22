@@ -1,0 +1,144 @@
+.card {
+  padding: 24px 24px 26px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  transition: border-color 0.6s ease;
+}
+
+.highlighted {
+  border-color: var(--accent);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: -8px -10px 6px 0;
+}
+
+.edited {
+  color: var(--ai);
+}
+
+.edit {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.title {
+  margin-bottom: 10px;
+  font-size: 25px;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.reformulation {
+  color: var(--text-muted);
+  font-size: 17px;
+  line-height: 1.55;
+}
+
+.toggle {
+  margin-top: 18px;
+}
+
+/* Passages exacts : encart papier, texte surligné */
+
+.passages {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.paper {
+  margin: 0;
+  padding: 18px 20px 14px;
+  border-radius: 22px;
+  background: var(--paper);
+  color: var(--accent-ink);
+}
+
+.quote {
+  margin: 0 0 12px;
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+.highlight {
+  padding: 0.08em 0.1em;
+  background: var(--accent);
+  color: inherit;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.caption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  color: #6f6a60;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.captionText {
+  min-width: 0;
+}
+
+.unclear {
+  color: #b2402f;
+}
+
+.captionButton {
+  min-height: 32px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent-ink);
+  font: inherit;
+  letter-spacing: inherit;
+  text-decoration: underline;
+  text-transform: inherit;
+  text-underline-offset: 3px;
+}
+
+.hide {
+  align-self: flex-start;
+  min-height: var(--tap);
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  font-size: 15px;
+}
+
+/* Commentaire personnel */
+
+.comment {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-top: 18px;
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.me {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  font-size: 12px;
+  font-weight: 700;
+}

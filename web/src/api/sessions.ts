@@ -3,6 +3,7 @@ import type {
   EndSessionResponse,
   SessionConflictBody,
   SessionDetail,
+  SessionSummary,
   StartSessionResponse,
   TextCaptureBody,
 } from '@trace/shared';
@@ -96,5 +97,44 @@ export function useDeleteCapture(sessionId: number) {
       );
       void queryClient.invalidateQueries({ queryKey: queryKeys.library });
     },
+  });
+}
+
+/**
+ * Écran 5 : bilan de la session. Interrogé toutes les 3 s tant que la
+ * consolidation avance (elle s'arrête en cas d'erreur, jusqu'à « Relancer »).
+ */
+export function useSessionSummary(id: number) {
+  return useQuery({
+    queryKey: queryKeys.summary(id),
+    queryFn: ({ signal }) => api<SessionSummary>(`/sessions/${id}/summary`, { signal }),
+    refetchInterval: (query) => {
+      const data = query.state.data;
+      return data?.status === 'consolidating' && !data.error ? POLL_MS : false;
+    },
+  });
+}
+
+/** Commentaire de fin de session (« Ton mot de la fin »). */
+export function useSaveSessionComment(sessionId: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (comment: string | null) =>
+      api<{ ok: true }>(`/sessions/${sessionId}`, { method: 'PATCH', body: { comment } }),
+    onSuccess: (_data, comment) => {
+      queryClient.setQueryData<SessionSummary>(queryKeys.summary(sessionId), (old) =>
+        old ? { ...old, comment: comment?.trim() || null } : old,
+      );
+    },
+  });
+}
+
+/** Relance une consolidation en erreur. */
+export function useRetryConsolidation(sessionId: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => api<SessionSummary>(`/sessions/${sessionId}/retry`, { method: 'POST' }),
+    onSuccess: (summary) => queryClient.setQueryData(queryKeys.summary(sessionId), summary),
+    onError: () => queryClient.invalidateQueries({ queryKey: queryKeys.summary(sessionId) }),
   });
 }

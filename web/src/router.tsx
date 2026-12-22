@@ -6,6 +6,7 @@ import { BookScreen } from './features/book/BookScreen';
 import { EditorScreen } from './features/editor/EditorScreen';
 import { LibraryScreen } from './features/library/LibraryScreen';
 import { SessionScreen } from './features/session/SessionScreen';
+import { SessionEndScreen } from './features/session-end/SessionEndScreen';
 
 export const router = createBrowserRouter([
   { path: '/login', element: <LoginScreen /> },
@@ -21,6 +22,7 @@ export const router = createBrowserRouter([
       { path: '/books/:id', element: <BookScreen /> },
       { path: '/sessions/:id', element: <SessionScreen /> },
       { path: '/sessions/:id/edit', element: <EditorScreen /> },
+      { path: '/sessions/:id/end', element: <SessionEndScreen /> },
     ],
   },
   { path: '*', element: <Navigate to="/" replace /> },

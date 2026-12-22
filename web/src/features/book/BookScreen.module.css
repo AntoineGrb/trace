@@ -46,6 +46,37 @@
   text-align: center;
 }
 
-.placeholder {
+.tabs {
+  margin-top: 20px;
+}
+
+.updating {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 10px 16px;
+  border-radius: var(--radius-pill);
+  background: var(--ai-surface);
+  color: var(--ai);
+  font-size: 15px;
+}
+
+.updatingDot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ai);
+  animation: pulse 1.6s ease-in-out infinite;
+}
+
+.panel {
   margin-top: 28px;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.3;
+  }
 }

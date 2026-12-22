@@ -1,0 +1,31 @@
+.loading {
+  display: grid;
+  place-items: center;
+  padding: 40px 0;
+  color: var(--text-muted);
+}
+
+.error {
+  color: var(--danger);
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+.label {
+  margin-bottom: 16px;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  scroll-margin-top: calc(var(--safe-top) + 16px);
+}

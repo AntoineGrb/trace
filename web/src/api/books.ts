@@ -4,6 +4,7 @@ import type {
   CreateBookBody,
   CreateBookResponse,
   LibraryResponse,
+  UpdateBookBody,
 } from '@trace/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from './client';
@@ -19,10 +20,34 @@ export function useLibrary() {
   });
 }
 
+/** Fiche livre. Interrogée toutes les 3 s tant que des notes ou la synthèse sont en cours de mise à jour. */
 export function useBook(id: number) {
   return useQuery({
     queryKey: queryKeys.book(id),
     queryFn: ({ signal }) => api<BookDetail>(`/books/${id}`, { signal }),
+    refetchInterval: (query) => (query.state.data?.updating ? 3_000 : false),
+  });
+}
+
+export function useUpdateBook(id: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: UpdateBookBody) => api<unknown>(`/books/${id}`, { method: 'PATCH', body }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.book(id) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.library });
+    },
+  });
+}
+
+export function useDeleteBook() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => api<void>(`/books/${id}`, { method: 'DELETE' }),
+    onSuccess: (_data, id) => {
+      queryClient.removeQueries({ queryKey: queryKeys.book(id) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.library });
+    },
   });
 }
 

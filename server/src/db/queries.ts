@@ -1,4 +1,4 @@
-import type { ActiveSession, BookRef, CaptureDto } from '@trace/shared';
+import type { ActiveSession, BookRef, CaptureDto, NoteDto, PassageDto } from '@trace/shared';
 import { and, eq, lte, sql } from 'drizzle-orm';
 import { db, sqlite } from './client.js';
 import { books, readingSessions } from './schema.js';
@@ -106,4 +106,94 @@ export function listCaptures(sessionId: number): CaptureDto[] {
 export function getCaptureDto(captureId: number): CaptureDto | null {
   const row = sqlite.prepare(`${CAPTURES_SQL} WHERE c.id = ?`).get(captureId) as CaptureRow | undefined;
   return row ? toCaptureDto(row) : null;
+}
+
+// --- Notes ---------------------------------------------------------------------
+
+type NoteRow = {
+  id: number;
+  session_id: number | null;
+  title: string;
+  reformulation: string;
+  comment: string | null;
+  user_edited: number;
+  created_at: number;
+  updated_at: number;
+};
+
+type NotePassageRow = { note_id: number; id: number; text: string; page: number | null; unclear: number };
+
+/** « 21-22 », « 9 », ou null si aucune page n'est connue. */
+export function formatPageRange(start: number | null, end: number | null): string | null {
+  if (start === null || end === null) return null;
+  return start === end ? String(start) : `${start}-${end}`;
+}
+
+/**
+ * Notes d'un livre avec leurs passages, dans l'ordre des pages : plus petite
+ * page des passages, puis date de création ; les notes sans page à la fin.
+ */
+export function listBookNotes(bookId: number): NoteDto[] {
+  const noteRows = sqlite
+    .prepare(
+      `SELECT id, session_id, title, reformulation, comment, user_edited, created_at, updated_at
+       FROM notes WHERE book_id = ?`,
+    )
+    .all(bookId) as NoteRow[];
+  if (noteRows.length === 0) return [];
+
+  const passageRows = sqlite
+    .prepare(
+      `SELECT np.note_id, p.id, p.text, p.page, p.unclear
+       FROM note_passages np
+       JOIN notes n ON n.id = np.note_id
+       JOIN passages p ON p.id = np.passage_id
+       JOIN captures c ON c.id = p.capture_id
+       WHERE n.book_id = ?
+       ORDER BY p.page IS NULL, p.page, c.session_id, c.position, p.position`,
+    )
+    .all(bookId) as NotePassageRow[];
+
+  const sessionIds = (
+    sqlite.prepare('SELECT id FROM reading_sessions WHERE book_id = ? ORDER BY id').all(bookId) as { id: number }[]
+  ).map((row) => row.id);
+  const numberOf = new Map(sessionIds.map((id, index) => [id, index + 1]));
+
+  const passagesByNote = new Map<number, PassageDto[]>();
+  for (const row of passageRows) {
+    const list = passagesByNote.get(row.note_id) ?? [];
+    list.push({ id: row.id, text: row.text, page: row.page, unclear: row.unclear === 1 });
+    passagesByNote.set(row.note_id, list);
+  }
+
+  const notes = noteRows.map((row): NoteDto => {
+    const notePassages = passagesByNote.get(row.id) ?? [];
+    const pages = notePassages.map((p) => p.page).filter((page): page is number => page !== null);
+    return {
+      id: row.id,
+      title: row.title,
+      reformulation: row.reformulation,
+      comment: row.comment,
+      userEdited: row.user_edited === 1,
+      sessionNumber: row.session_id === null ? null : (numberOf.get(row.session_id) ?? null),
+      pageStart: pages.length > 0 ? Math.min(...pages) : null,
+      pageEnd: pages.length > 0 ? Math.max(...pages) : null,
+      passages: notePassages,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
+    };
+  });
+
+  return notes.sort(
+    (a, b) =>
+      (a.pageStart ?? Infinity) - (b.pageStart ?? Infinity) || a.createdAt - b.createdAt || a.id - b.id,
+  );
+}
+
+/** Une session de ce livre est en cours de consolidation (notes ou synthèse à venir). */
+export function isBookUpdating(bookId: number): boolean {
+  const row = sqlite
+    .prepare("SELECT 1 FROM reading_sessions WHERE book_id = ? AND status = 'consolidating' LIMIT 1")
+    .get(bookId);
+  return row !== undefined;
 }
