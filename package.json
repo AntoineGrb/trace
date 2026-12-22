@@ -1,0 +1,25 @@
+{
+  "name": "trace",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "shared",
+    "server",
+    "web"
+  ],
+  "scripts": {
+    "dev": "npm run build -w shared && concurrently -k -P -n server,web -c yellow,cyan \"npm run dev -w server\" \"npm run dev -w web -- {@}\" --",
+    "build": "npm run build -w shared && npm run build -w web && npm run build -w server",
+    "start": "npm run start -w server",
+    "typecheck": "npm run build -w shared && npm run typecheck -w server && npm run typecheck -w web",
+    "db:generate": "npm run db:generate -w server"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0",
+    "rimraf": "^6.1.6",
+    "typescript": "^7.1.2"
+  }
+}

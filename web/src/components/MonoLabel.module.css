@@ -1,0 +1,33 @@
+.label {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+.accent {
+  color: var(--accent);
+}
+
+.ok {
+  color: var(--ok);
+}
+
+.busy {
+  color: var(--busy);
+}
+
+.danger {
+  color: var(--danger);
+}
+
+.ai {
+  color: var(--ai);
+}

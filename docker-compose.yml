@@ -1,0 +1,28 @@
+services:
+  app:
+    build: .
+    image: trace:latest
+    env_file: .env
+    environment:
+      # Valeurs imposées dans le conteneur, quel que soit le .env.
+      NODE_ENV: production
+      DATA_DIR: /data
+      PORT: "3000"
+    # Écoute seulement en local sur l'hôte : `tailscale serve` fait le proxy HTTPS.
+    ports:
+      - "127.0.0.1:3000:3000"
+    # Base, photos temporaires, couvertures et sauvegardes, accessibles depuis l'hôte.
+    volumes:
+      - ./data:/data
+    restart: unless-stopped
+    init: true
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3

@@ -1,0 +1,57 @@
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 32px;
+}
+
+.header > div {
+  min-width: 0;
+}
+
+.title {
+  margin-top: 10px;
+  font-size: clamp(38px, 11.5vw, 52px);
+}
+
+.titleMark {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 0 0.12em 0.1em;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.emptyIcon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 84px;
+  margin-bottom: 12px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  color: var(--text-muted);
+}
+
+.emptyTitle {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.emptyText {
+  color: var(--text-muted);
+}
+
+.logout {
+  margin-top: 32px;
+}

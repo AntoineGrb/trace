@@ -1,0 +1,8 @@
+.mark {
+  padding: 0 0.18em;
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}

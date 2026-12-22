@@ -1,0 +1,35 @@
+:root {
+  /* Couleurs */
+  --bg: #0b0b0c; /* fond général */
+  --surface: #18181a; /* cartes */
+  --surface-2: #232326; /* placeholders, boutons ronds */
+  --border: #2a2a2d;
+  --text: #f4f3ee;
+  --text-muted: #9a9aa0;
+  --accent: #e6ff4c; /* jaune-vert : CTA, surlignage, numéros */
+  --accent-ink: #0b0b0c; /* texte sur l'accent */
+  --cream: #f2f1ec; /* boutons secondaires pleins, onglet actif */
+  --paper: #ebe4d8; /* encart « passage exact » */
+  --ai: #b9a5ff; /* contenus rédigés par l'IA */
+  --ai-surface: #1f1b36;
+  --ok: #3ddc97; /* PRÊTE */
+  --busy: #ffd23f; /* LECTURE PAR L'IA */
+  --danger: #ff6b5e; /* PEU LISIBLE / erreur */
+
+  /* Formes */
+  --radius-card: 28px;
+  --radius-pill: 999px;
+  --radius-sm: 10px;
+
+  /* Typographie */
+  --font-display: 'Inter Tight', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  /* Mise en page */
+  --page-max: 480px;
+  --gutter: 20px;
+  --tap: 44px; /* zone tactile minimale */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}

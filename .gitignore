@@ -1,2 +1,6 @@
 .claude
-docs/
+node_modules
+dist
+.env
+data/
+*.tsbuildinfo
