@@ -292,3 +292,99 @@ export const updateSynthesisBodySchema = z.object({
     .optional(),
 });
 export type UpdateSynthesisBody = z.input<typeof updateSynthesisBodySchema>;
+
+// --- Pour aller plus loin ------------------------------------------------------
+
+export type FurtherStatus = 'pending' | 'processing' | 'done' | 'error';
+
+export type RelatedConceptDto = { name: string; description: string };
+
+/** Contenu « Plus loin » d'un livre. Le contenu précédent reste lisible pendant une régénération. */
+export type FurtherDto = {
+  status: FurtherStatus;
+  /** Message lisible de l'échec de la dernière génération. */
+  error: string | null;
+  /** null tant qu'aucune génération n'a abouti. */
+  content: {
+    headline: string;
+    context: string;
+    relatedConcepts: RelatedConceptDto[];
+    critiques: string[];
+    questions: string[];
+  } | null;
+  /** Modifié à la main depuis la dernière génération (régénérer le remplacera). */
+  userEdited: boolean;
+  generatedAt: number | null;
+};
+
+export type FurtherResponse = { further: FurtherDto | null };
+
+const furtherItem = (label: string) => noteText(label, 2000);
+
+export const updateFurtherBodySchema = z.object({
+  headline: z.string().trim().min(1, 'Le repère ne peut pas être vide.').max(40, 'Le repère est trop long.').optional(),
+  context: noteText('Le contexte', 5000).optional(),
+  relatedConcepts: z
+    .array(z.object({ name: noteText('Le nom du concept', 100), description: furtherItem('La description') }))
+    .max(12, 'Douze concepts au plus.')
+    .optional(),
+  critiques: z.array(furtherItem('Une critique')).max(10, 'Dix critiques au plus.').optional(),
+  questions: z.array(furtherItem('Une question')).max(10, 'Dix questions au plus.').optional(),
+});
+export type UpdateFurtherBody = z.input<typeof updateFurtherBodySchema>;
+
+// --- Recherche -----------------------------------------------------------------
+
+/**
+ * Les textes renvoyés par la recherche entourent les mots trouvés de
+ * `SEARCH_MARK_START` et `SEARCH_MARK_END` (le front les rend avec `Mark`).
+ */
+export const SEARCH_MARK_START = '\u0002';
+export const SEARCH_MARK_END = '\u0003';
+
+export type SearchType = 'all' | 'notes' | 'comments' | 'books';
+
+export type SearchBookRef = { id: number; title: string };
+
+export type SearchResult =
+  /** Une note (trouvée par son titre, sa reformulation ou l'un de ses passages). */
+  | {
+      kind: 'note';
+      noteId: number;
+      book: SearchBookRef;
+      page: number | null;
+      /** Titre de la note, avec marques si le mot y figure. */
+      title: string;
+      /** Extrait de la reformulation ou du passage trouvé. */
+      excerpt: string;
+      /** L'extrait vient d'un passage exact (et non de la reformulation). */
+      fromPassage: boolean;
+    }
+  /** Un passage sans note (session en cours de lecture ou note supprimée). */
+  | {
+      kind: 'passage';
+      passageId: number;
+      book: SearchBookRef;
+      page: number | null;
+      excerpt: string;
+      /** Session encore ouverte : le passage s'y trouve. */
+      activeSessionId: number | null;
+    }
+  /** Un commentaire personnel, sur une note ou sur une session. */
+  | {
+      kind: 'comment';
+      source: 'note' | 'session';
+      refId: number;
+      book: SearchBookRef;
+      /** Note commentée (source `note`). */
+      noteId: number | null;
+      /** Titre de la note, ou « Session 02 ». */
+      context: string;
+      excerpt: string;
+    }
+  | { kind: 'book'; book: SearchBookRef; title: string; author: string | null };
+
+export type SearchResponse = {
+  results: SearchResult[];
+  counts: Record<SearchType, number>;
+};

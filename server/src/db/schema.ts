@@ -167,6 +167,10 @@ export const bookFurther = sqliteTable('book_further', {
   critiques: text('critiques', { mode: 'json' }).$type<string[]>(),
   questions: text('questions', { mode: 'json' }).$type<string[]>(),
   error: text('error'),
+  /** Modifié à la main depuis la dernière génération : régénérer demande confirmation. */
+  userEdited: integer('user_edited', { mode: 'boolean' }).notNull().default(false),
+  /** Date de la demande de génération : ordre de la file du worker. */
+  requestedAt: integer('requested_at', { mode: 'timestamp_ms' }),
   generatedAt: integer('generated_at', { mode: 'timestamp_ms' }),
   promptVersion: text('prompt_version'),
 });

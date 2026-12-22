@@ -5,6 +5,16 @@ import { runStructured, toJsonSchema } from './structured.js';
 
 const jsonSchema = toJsonSchema(groupingOutputSchema);
 
+// Élision dont le modèle a perdu l'apostrophe : « L égalité », « d une », « qu il ».
+// Une de ces lettres isolée devant une voyelle (ou un h) n'est jamais un mot en
+// français : on lui rend son apostrophe.
+const LOST_ELISION =
+  /(^|[\s(«"“—–-])(l|d|j|m|n|s|t|c|qu|jusqu|lorsqu|puisqu|quoiqu)\s+(?=[aeiouyhàâäéèêëîïôöûüœæ])/giu;
+
+export function restoreElisions(text: string): string {
+  return text.replace(LOST_ELISION, (_match, before: string, letters: string) => `${before}${letters}'`);
+}
+
 /**
  * Traitement 2 : regroupe les passages d'une session en notes. `validate`
  * contrôle les ids renvoyés (une réponse incohérente est relancée une fois).
@@ -31,5 +41,16 @@ export async function groupPassages(input: {
       }),
   });
 
-  return { output, promptVersion: groupingPrompt.version, model: provider.model };
+  return {
+    output: {
+      ...output,
+      notes: output.notes.map((note) => ({
+        ...note,
+        title: restoreElisions(note.title.trim()),
+        reformulation: restoreElisions(note.reformulation.trim()),
+      })),
+    },
+    promptVersion: groupingPrompt.version,
+    model: provider.model,
+  };
 }

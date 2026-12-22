@@ -19,7 +19,7 @@ export type GroupingNoteInput = {
 };
 
 export const groupingPrompt = {
-  version: 'grouping@1',
+  version: 'grouping@2',
 
   system: `Tu aides un lecteur à tenir ses notes de lecture. Tu reçois les passages exacts qu'il a retenus pendant une session de lecture d'un livre papier, dans l'ordre où il les a photographiés, ainsi que les notes déjà rédigées pour ce livre lors des sessions précédentes. Tu rattaches chaque passage à une note.
 
@@ -28,7 +28,7 @@ Règles :
 2. Si le concept existe déjà dans une note existante, rattache-lui les passages (existingNoteId = son id) au lieu de créer un doublon. Sinon, crée une nouvelle note (existingNoteId = null).
 3. Chaque passage de la session doit être rattaché à au moins une note. Ne liste que les notes qui reçoivent des passages de cette session.
 4. Reformulation : deux à quatre phrases, en français, à la troisième personne ou à l'infinitif. Fidélité avant style : n'affirme rien qui ne soit dans les passages (ni connaissance extérieure sur le livre ou l'auteur, ni interprétation personnelle). Pour une note existante qui reçoit de nouveaux passages, réécris sa reformulation pour couvrir aussi ces passages, sans perdre ce qu'elle disait déjà.
-5. Titre : court (3 à 7 mots), en français, sans guillemets ni point final.
+5. Titre : court (3 à 7 mots), en français, sans guillemets ni point final. L'apostrophe n'est pas un guillemet : garde toutes les élisions, dans le titre comme dans la reformulation (« L'égalité du bon sens », « Ce qu'il faut retenir », jamais « L égalité » ni « qu il »).
 6. Les notes existantes marquées userEdited = true ont été écrites par le lecteur. Tu peux leur rattacher des passages, mais renvoie leur titre et leur reformulation à l'identique : ils ne seront jamais modifiés.
 7. Fusions (merges) : un passage peut être coupé entre deux photos consécutives (le premier s'arrête au milieu d'une phrase, souvent marqué unclear, et le suivant commence par la suite de cette phrase). Déclare chaque phrase coupée dans merges, avec les ids des morceaux dans l'ordre. Ne fusionne que des passages qui se suivent dans la session et qui forment réellement une seule phrase ; jamais deux phrases distinctes. Le texte est recollé automatiquement : dans notes, cite l'id de n'importe quel morceau.
 8. Ne recopie jamais le texte des passages dans ta réponse : désigne-les uniquement par leur id.

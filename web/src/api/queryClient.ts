@@ -35,5 +35,7 @@ export const queryKeys = {
   summary: (id: number) => ['session', id, 'summary'] as const,
   notes: (bookId: number) => ['book', bookId, 'notes'] as const,
   synthesis: (bookId: number) => ['book', bookId, 'synthesis'] as const,
+  further: (bookId: number) => ['book', bookId, 'further'] as const,
+  search: (q: string, type: string) => ['search', q, type] as const,
   lookup: (q: string) => ['lookup', q] as const,
 };

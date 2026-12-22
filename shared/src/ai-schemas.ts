@@ -83,3 +83,38 @@ export const synthesisOutputSchema = z.object({
     .describe('Idées clés du livre, une phrase chacune.'),
 });
 export type SynthesisOutput = z.infer<typeof synthesisOutputSchema>;
+
+/** Traitement 4 : « Pour aller plus loin », à la demande. */
+export const furtherOutputSchema = z.object({
+  context: z
+    .object({
+      headline: z
+        .string()
+        .min(1)
+        .max(20)
+        .describe('Repère très court affiché en très grand : une année, un lieu ou un courant (ex. « 1637 »).'),
+      text: z.string().min(1).describe('Contexte du livre en 3 à 5 phrases, en français.'),
+    })
+    .describe('Contexte de parution et de pensée du livre.'),
+  relatedConcepts: z
+    .array(
+      z.object({
+        name: z.string().min(1).describe('Nom du concept, 1 à 3 mots.'),
+        description: z.string().min(1).describe('Une phrase courte qui le définit.'),
+      }),
+    )
+    .min(2)
+    .max(6)
+    .describe('Concepts liés au propos du livre.'),
+  critiques: z
+    .array(z.string().min(1))
+    .min(1)
+    .max(4)
+    .describe('Objections ou limites courantes adressées aux idées du livre, une ou deux phrases chacune.'),
+  questions: z
+    .array(z.string().min(1))
+    .min(2)
+    .max(5)
+    .describe('Questions de réflexion adressées au lecteur, en le tutoyant.'),
+});
+export type FurtherOutput = z.infer<typeof furtherOutputSchema>;

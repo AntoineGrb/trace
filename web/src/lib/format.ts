@@ -57,3 +57,18 @@ export function splitMarked(text: string): { text: string; marked: boolean }[] {
     .map((part, index) => ({ text: part, marked: index % 2 === 1 }))
     .filter((part) => part.text !== '');
 }
+
+/** Découpe un texte renvoyé par la recherche : `marked` pour les mots trouvés (entre \u0002 et \u0003). */
+export function splitHighlight(text: string): { text: string; marked: boolean }[] {
+  return text
+    // Mots trouvés côte à côte (« bon sens ») : une seule marque.
+    .replace(/\u0003(\s+)\u0002/g, '$1')
+    .split(/\u0002(.*?)\u0003/gs)
+    .map((part, index) => ({ text: part, marked: index % 2 === 1 }))
+    .filter((part) => part.text !== '');
+}
+
+const BOOK_COLORS = ['#ff6b3d', '#ff8ad8', '#4cc9ff', '#3ddc97', '#ffd23f', '#b9a5ff'];
+
+/** Couleur de pastille d'un livre, dérivée de son id (palette fixe de 6 couleurs). */
+export const bookColor = (bookId: number): string => BOOK_COLORS[(bookId - 1) % BOOK_COLORS.length]!;

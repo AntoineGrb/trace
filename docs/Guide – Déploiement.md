@@ -188,6 +188,44 @@ Tailscale fonctionne derrière ce pare-feu sans règle supplémentaire.
 
 Tailscale doit rester actif sur le téléphone pour joindre l'app. S'il est coupé, l'app affiche « Serveur injoignable ».
 
+## 5. Sauvegardes quotidiennes
+
+Le script de sauvegarde fait une copie cohérente de la base (l'app peut tourner pendant ce temps) dans `data/backups/trace-AAAA-MM-JJ.db`, et supprime les copies de plus de 14 jours. Les photos ne sont pas sauvegardées : elles sont temporaires. Les couvertures (`data/covers/`) ne le sont pas non plus : si elles sont perdues, les livres s'affichent avec une couverture neutre.
+
+1. Essaie-le une fois à la main :
+   ```bash
+   cd ~/trace
+   docker compose exec -T app node server/dist/scripts/backup.js
+   ls -lh data/backups
+   ```
+2. Planifie-le chaque nuit : `crontab -e`, puis ajoute (en adaptant le chemin) :
+   ```cron
+   0 3 * * * cd /home/<toi>/trace && docker compose exec -T app node server/dist/scripts/backup.js >> data/backups/backup.log 2>&1
+   ```
+3. Copie hors du VPS avec `rclone`, vers le stockage de ton choix (Google Drive, Backblaze B2, un autre serveur…) :
+   ```bash
+   sudo apt install rclone
+   rclone config          # crée un « distant », par ex. nommé `sauvegardes`
+   ```
+   puis une seconde ligne dans `crontab -e` :
+   ```cron
+   30 3 * * * rclone sync /home/<toi>/trace/data/backups sauvegardes:trace-backups
+   ```
+   `sync` reflète le dossier local, qui garde déjà 14 jours d'historique.
+
+**Restaurer** une sauvegarde :
+
+```bash
+cd ~/trace
+docker compose stop app
+cp data/trace.db data/trace-avant-restauration.db
+cp data/backups/trace-AAAA-MM-JJ.db data/trace.db
+rm -f data/trace.db-wal data/trace.db-shm
+docker compose start app
+```
+
+Supprimer `trace.db-wal` et `trace.db-shm` est indispensable : ces fichiers appartiennent à l'ancienne base.
+
 ---
 
 ## Mettre à jour
@@ -214,16 +252,14 @@ Pour récupérer l'espace des anciennes images Docker de temps en temps : `docke
 | Arrêter | `docker compose down` |
 | Modifier la config | éditer `.env`, puis `docker compose up -d` |
 | Adresse HTTPS | `tailscale serve status` |
+| Sauvegarder maintenant | `docker compose exec -T app node server/dist/scripts/backup.js` |
 
 ## Sécurité : rappels
 
 - `.env` contient la clé Gemini et les secrets : `chmod 600`, jamais commité (il est dans `.gitignore`).
 - Changer `SESSION_SECRET` déconnecte tous les appareils. Changer `APP_PASSWORD` seul ne déconnecte pas les appareils déjà connectés : change aussi `SESSION_SECRET` si le mot de passe a fuité.
 - La connexion est limitée à 5 essais par minute.
-- Toutes tes données sont dans `~/trace/data/` : c'est ce dossier qu'il faut sauvegarder. La sauvegarde quotidienne automatique (copie de la base, 14 jours d'historique, envoi hors du VPS avec `rclone`) arrive à la phase 3 ; d'ici là, une copie manuelle suffit :
-  ```bash
-  docker compose stop app && cp data/trace.db ~/trace-$(date +%F).db && docker compose start app
-  ```
+- Toutes tes données sont dans `~/trace/data/trace.db` : la sauvegarde quotidienne (§ 5) la copie dans `data/backups/`, et `rclone` l'envoie hors du VPS. Sans copie hors du VPS, une panne du serveur emporte tout.
 
 ## Dépannage
 

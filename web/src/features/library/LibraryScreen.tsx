@@ -32,8 +32,7 @@ export function LibraryScreen() {
             <span className={styles.titleMark}>bibliothèque</span>
           </h1>
         </div>
-        {/* La recherche arrive à la phase 3. */}
-        <IconButton label="Rechercher" disabled>
+        <IconButton label="Rechercher" onClick={() => void navigate('/search')}>
           <IconSearch />
         </IconButton>
       </header>

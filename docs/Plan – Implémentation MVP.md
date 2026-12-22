@@ -78,8 +78,8 @@ trace/
 │       │   ├── client.ts     # better-sqlite3 (WAL, foreign_keys ON) + drizzle
 │       │   └── schema.ts
 │       ├── auth.ts
-│       ├── routes/           # books, sessions, captures, notes, synthesis, further, search, export
-│       ├── services/         # openLibrary, covers, consolidation, markdownExport
+│       ├── routes/           # books, sessions, captures, notes, synthesis, further, search
+│       ├── services/         # openLibrary, covers, consolidation, search
 │       ├── ai/
 │       │   ├── provider.ts   # interface AiProvider + fabrique selon l'env
 │       │   ├── gemini.ts
@@ -137,7 +137,7 @@ Le cadrage donne 8 tables. Les champs **en gras** sont des ajouts justifiés par
 
 **`book_syntheses`** : book_id (PK, FK cascade), summary, key_ideas (JSON `string[]`), notes_count, generated_at, prompt_version.
 
-**`book_further`** : book_id (PK, FK cascade), **status** (`pending` | `processing` | `done` | `error`), **headline** (repère court du bloc Contexte, ex. « 1637 »), context, related_concepts (JSON `{ name, description }[]`), critiques (JSON `string[]`), questions (JSON `string[]`), **error**, generated_at, **prompt_version**.
+**`book_further`** : book_id (PK, FK cascade), **status** (`pending` | `processing` | `done` | `error`), **headline** (repère court du bloc Contexte, ex. « 1637 »), context, related_concepts (JSON `{ name, description }[]`), critiques (JSON `string[]`), questions (JSON `string[]`), **error**, **user_edited** (modifié à la main : confirmation avant régénération), **requested_at** (ordre de la file), generated_at, **prompt_version**.
 
 ### Index FTS5
 
@@ -181,7 +181,6 @@ Toutes les routes sont sous `/api`, protégées par le cookie d'authentification
 | `PATCH /api/books/:id` | Modifier titre, auteur, année |
 | `DELETE /api/books/:id` | Supprimer le livre et tout son contenu (cascade + fichiers) |
 | `GET /api/books/:id/cover` | Image de couverture (fichier local) |
-| `GET /api/books/:id/export` | Export Markdown (`Content-Disposition: attachment`) |
 | `GET /api/sessions/active` | Session active (ou `null`) |
 | `POST /api/books/:id/sessions` | Démarre une session. 409 si une session active existe sur un autre livre (le front propose alors de la terminer) |
 | `GET /api/sessions/:id` | Session + livre + numéro de session + captures (avec extrait du premier passage, page, statut, erreur) |
@@ -548,7 +547,7 @@ Journaliser chaque job (début, durée, résultat) avec le logger de Fastify (pi
 - Édition de note : titre, reformulation, commentaire ; « Supprimer la note » avec confirmation. Un petit indicateur discret signale les notes `user_edited`.
 
 **2.7 Menu « … » de la fiche**
-- Modifier le livre (titre, auteur, année), Modifier la synthèse, Exporter en Markdown (phase 3), Supprimer le livre (confirmation explicite qui rappelle le nombre de notes).
+- Modifier le livre (titre, auteur, année), Modifier la synthèse, Modifier Plus loin (phase 4), Supprimer le livre (confirmation explicite qui rappelle le nombre de notes).
 
 **Jalon de la phase 2** : un livre lu sur 3 sessions a des notes propres et une synthèse à jour.
 
@@ -574,34 +573,8 @@ Journaliser chaque job (début, durée, résultat) avec le logger de Fastify (pi
 - États : saisie vide (« Cherche un mot dans tes notes, passages et commentaires »), aucun résultat.
 - *Fini quand* : un mot-clé retrouve la note en moins d'une seconde.
 
-**3.4 Export Markdown**
-- `GET /api/books/:id/export` → `titre-du-livre.md` :
-
-```markdown
-# Titre
-Auteur · Année
-
-## Synthèse
-Résumé…
-1. Idée clé…
-
-## Notes
-### Titre de la note (p. 21-22, session 2)
-Reformulation…
-> Passage exact (p. 22)
-**Mon commentaire :** …
-
-## Sessions
-- Session 1 · 20 déc. 2026 · 22 min — commentaire…
-
-## Pour aller plus loin (généré par l'IA, à recouper)
-…
-```
-
-- Bouton dans le menu « … ».
-
-**3.5 Sauvegarde**
-- `server/src/scripts/backup.ts` (`npm run backup` ; en production `node dist/scripts/backup.js`) : `db.backup('/data/backups/trace-AAAA-MM-JJ.db')` de `better-sqlite3`, puis suppression des fichiers de plus de 14 jours.
+**3.4 Sauvegarde**
+- `server/src/scripts/backup.ts` (`npm run backup` ; en production `node server/dist/scripts/backup.js`) : `db.backup('/data/backups/trace-AAAA-MM-JJ.db')` de `better-sqlite3`, puis suppression des fichiers de plus de 14 jours.
 - La copie hors du VPS se configure côté hôte (guide § 9.7).
 
 ### Phase 4 — Pour aller plus loin
@@ -703,7 +676,7 @@ openssl rand -hex 32      # SESSION_SECRET
 
 1. Tâche cron quotidienne sur l'hôte (`crontab -e`) :
    ```cron
-   0 3 * * * cd /chemin/vers/trace && docker compose exec -T app node dist/scripts/backup.js
+   0 3 * * * cd /chemin/vers/trace && docker compose exec -T app node server/dist/scripts/backup.js
    ```
 2. Copie hors du VPS avec `rclone` vers un stockage au choix (Backblaze B2, Google Drive, un autre serveur…) : `rclone config` pour créer le distant, puis une seconde ligne cron :
    ```cron
@@ -729,5 +702,5 @@ openssl rand -hex 32      # SESSION_SECRET
 | 0 bis | Le fournisseur par défaut est choisi à partir de 10 vraies pages |
 | 1 | Une session de 10 photos s'enchaîne sans attente et tous les passages sont extraits |
 | 2 | Un livre lu sur 3 sessions a des notes propres et une synthèse à jour ; une note modifiée à la main n'est jamais réécrite |
-| 3 | Un mot-clé retrouve la note en moins d'une seconde ; l'export Markdown est complet ; la sauvegarde quotidienne tourne |
+| 3 | Un mot-clé retrouve la note en moins d'une seconde ; la sauvegarde quotidienne tourne |
 | 4 | « Plus loin » est jugé utile sur 2 livres réels, avec le bandeau IA visible |

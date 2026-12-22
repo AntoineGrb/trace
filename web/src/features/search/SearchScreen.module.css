@@ -1,0 +1,233 @@
+.header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.title {
+  font-size: clamp(36px, 10.5vw, 44px);
+}
+
+/* Champ de recherche */
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 64px;
+  padding: 0 8px 0 22px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--bg);
+  transition: border-color 0.15s ease;
+}
+
+.field:focus-within {
+  border-color: var(--accent);
+}
+
+.fieldIcon {
+  flex: none;
+  color: var(--text-muted);
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font-size: 19px;
+  outline: none;
+}
+
+.input::placeholder {
+  color: var(--text-muted);
+}
+
+/* Croix native des champs de recherche : remplacée par le bouton « Effacer ». */
+.input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.clear {
+  border: none;
+  background: var(--surface-2);
+}
+
+/* Puces de filtre */
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.chip {
+  min-height: var(--tap);
+  padding: 0 18px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.chipActive {
+  border-color: var(--cream);
+  background: var(--cream);
+  color: var(--accent-ink);
+}
+
+/* États */
+
+.hint {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 48px 16px 0;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.error {
+  color: var(--danger);
+}
+
+.loading {
+  display: grid;
+  place-items: center;
+  padding: 48px 0;
+  color: var(--text-muted);
+}
+
+/* Résultats */
+
+.results {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+  transition: opacity 0.15s ease;
+}
+
+.stale {
+  opacity: 0.6;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 20px 22px 22px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  text-decoration: none;
+  transition: transform 0.12s ease;
+}
+
+.card:active {
+  transform: scale(0.98);
+}
+
+.bookLabel {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin-bottom: 4px;
+}
+
+.bookLabelText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bookLabelPage {
+  flex: none;
+  margin-left: -2px;
+  white-space: nowrap;
+}
+
+.dot {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+}
+
+.cardTitle {
+  font-size: 23px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.excerpt {
+  color: var(--text-muted);
+  font-size: 17px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.passageTag {
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* Carte « commentaire » : bordure pointillée, pastille MOI */
+
+.comment {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 14px;
+  border: 1.5px dashed var(--border);
+  background: transparent;
+}
+
+.me {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.commentBody {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.commentContext {
+  color: var(--text-muted);
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.commentText {
+  font-size: 17px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}

@@ -8,6 +8,7 @@
     "build": "rimraf dist && tsc -p .",
     "start": "node dist/index.js",
     "typecheck": "tsc -p . --noEmit",
+    "backup": "tsx --conditions=development src/scripts/backup.ts",
     "db:generate": "drizzle-kit generate"
   },
   "dependencies": {

@@ -11,8 +11,10 @@ import { config } from './config.js';
 import { authRoutes } from './routes/auth.js';
 import { bookRoutes } from './routes/books.js';
 import { captureRoutes } from './routes/captures.js';
+import { furtherRoutes } from './routes/further.js';
 import { healthRoutes } from './routes/health.js';
 import { noteRoutes } from './routes/notes.js';
+import { searchRoutes } from './routes/search.js';
 import { sessionRoutes, sessionSummaryRoutes } from './routes/sessions.js';
 import { synthesisRoutes } from './routes/synthesis.js';
 
@@ -48,6 +50,8 @@ export async function buildApp(): Promise<FastifyInstance> {
   await app.register(sessionSummaryRoutes);
   await app.register(noteRoutes);
   await app.register(synthesisRoutes);
+  await app.register(furtherRoutes);
+  await app.register(searchRoutes);
 
   // En production, Fastify sert aussi le front, avec un repli SPA sur index.html.
   const serveWeb = config.isProduction && existsSync(path.join(config.paths.webDist, 'index.html'));

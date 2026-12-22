@@ -26,6 +26,7 @@ Objectif : garder une trace fiable et reformulée de ce que j’apprends en lisa
 | « Pour aller plus loin » : contexte, concepts liés, critiques, questions de réflexion | Notifications |
 | Modification libre de tout le contenu | Vues visuelles, graphe |
 | Recherche par mot-clé | Multi-utilisateur |
+| | Export Markdown d’un livre |
 
 ## Parcours utilisateur
 
@@ -170,7 +171,6 @@ Mesures dans tous les cas :
 - **Mot de passe applicatif simple** en plus de Tailscale : une ligne de défense de plus, quelques lignes de code.
 - **Sauvegarde quotidienne** du fichier SQLite (commande `.backup`) hors du VPS, avec 14 jours d’historique.
 - **Photos** supprimées dès que l’extraction réussit, et purge automatique de celles en erreur après 7 jours.
-- **Export Markdown** d’un livre depuis sa fiche, pour ne jamais dépendre de l’app.
 
 ## Plan de réalisation
 
@@ -182,7 +182,7 @@ Cinq phases, chacune utilisable seule. La phase 1 porte presque toute la valeur 
 | 0 bis. Test IA | Script Node : 10 photos envoyées à Gemini et Claude, résultats comparés | Simple | Le fournisseur par défaut est choisi |
 | 1. Capture | Livres (Open Library), session, photo, recadrage, surligneur, upload, worker d’extraction, statuts, saisie texte | Moyenne | Une session de 10 photos s’enchaîne sans attente et tous les passages sont extraits |
 | 2. Notes et synthèse | Regroupement en fin de session, commentaire, synthèse régénérée, fiche livre, édition | Moyenne | Un livre lu sur 3 sessions a des notes propres et une synthèse à jour |
-| 3. Consulter | Bibliothèque, recherche FTS5, export Markdown, sauvegarde | Simple | Un mot-clé retrouve la note en moins d’une seconde |
+| 3. Consulter | Bibliothèque, recherche FTS5, sauvegarde | Simple | Un mot-clé retrouve la note en moins d’une seconde |
 | 4. Pour aller plus loin | Génération à la demande, régénération, affichage | Simple | Le contenu est jugé utile sur 2 livres réels |
 
 La phase 1 se teste sur un vrai livre avant d’aller plus loin : si l’enchaînement des photos est pénible, on bascule vers une caméra intégrée à la PWA (`getUserMedia`) avant d’empiler le reste.
@@ -196,7 +196,7 @@ La phase 1 se teste sur un vrai livre avant d’aller plus loin : si l’enchaî
 | Mauvais regroupement en concepts | Moyenne | Notes trop découpées ou fourre-tout | Édition libre, fusion et découpe manuelles en V2 si besoin |
 | Inventions dans « Pour aller plus loin » | Élevée sur un livre peu connu | Faux contexte ou fausses critiques | Bandeau « généré par l’IA », pas de citations ni de références précises demandées au modèle |
 | Enchaînement des photos trop lent | Faible à moyenne | Abandon de l’app | Test réel dès la phase 1, caméra intégrée en repli |
-| Perte de données | Faible | Tout l’historique de lecture | Sauvegarde quotidienne hors VPS, export Markdown |
+| Perte de données | Faible | Tout l’historique de lecture | Sauvegarde quotidienne hors VPS |
 | Tailscale désactivé sur le téléphone | Moyenne | App inaccessible | Réflexe à prendre, ou bascule vers domaine + Caddy |
 
 ## Décisions ouvertes

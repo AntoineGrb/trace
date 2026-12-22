@@ -1,6 +1,7 @@
 import type { FastifyBaseLogger } from 'fastify';
 import { runNextConsolidation } from './consolidation.js';
 import { runNextExtraction } from './extraction.js';
+import { runNextFurther } from './further.js';
 import { purgeOldErrorImages } from './purge.js';
 
 const IDLE_DELAY_MS = 1_000;
@@ -8,8 +9,8 @@ const PURGE_INTERVAL_MS = 60 * 60 * 1000;
 
 /**
  * Boucle unique du worker IA, dans le processus du serveur : un seul job à la
- * fois, par ordre de priorité : extraction, puis consolidation (« Plus loin »
- * arrive à la phase 4). La file est la base elle-même.
+ * fois, par ordre de priorité : extraction, consolidation, puis « Plus loin ».
+ * La file est la base elle-même.
  */
 export function startWorker(log: FastifyBaseLogger): { stop: () => Promise<void> } {
   let stopped = false;
@@ -23,7 +24,7 @@ export function startWorker(log: FastifyBaseLogger): { stop: () => Promise<void>
       lastPurgeAt = Date.now();
       purgeOldErrorImages(log);
     }
-    return (await runNextExtraction(log)) || (await runNextConsolidation(log));
+    return (await runNextExtraction(log)) || (await runNextConsolidation(log)) || (await runNextFurther(log));
   }
 
   function schedule(delay: number): void {

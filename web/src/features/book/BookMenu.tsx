@@ -1,7 +1,8 @@
-import type { BookDetail, SynthesisDto } from '@trace/shared';
+import type { BookDetail, FurtherDto, SynthesisDto } from '@trace/shared';
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { useDeleteBook, useUpdateBook } from '../../api/books';
+import { isFurtherRunning } from '../../api/further';
 import { useUpdateSynthesis } from '../../api/synthesis';
 import { Button } from '../../components/Button';
 import { ConfirmSheet } from '../../components/ConfirmSheet';
@@ -12,18 +13,20 @@ import { MonoLabel } from '../../components/MonoLabel';
 import { Sheet } from '../../components/Sheet';
 import { plural } from '../../lib/format';
 import styles from './BookMenu.module.css';
+import { FurtherEditSheet } from './FurtherEditSheet';
 
-type View = 'menu' | 'book' | 'synthesis' | 'delete';
+type View = 'menu' | 'book' | 'synthesis' | 'further' | 'delete';
 
 type Props = {
   book: BookDetail;
   synthesis: SynthesisDto | null;
+  further: FurtherDto | null;
   open: boolean;
   onClose: () => void;
 };
 
 /** Menu « … » de la fiche livre et les feuilles qu'il ouvre. */
-export function BookMenu({ book, synthesis, open, onClose }: Props) {
+export function BookMenu({ book, synthesis, further, open, onClose }: Props) {
   const [view, setView] = useState<View>('menu');
 
   const close = () => {
@@ -35,7 +38,12 @@ export function BookMenu({ book, synthesis, open, onClose }: Props) {
 
   if (view === 'book') return <EditBookSheet book={book} onClose={close} />;
   if (view === 'synthesis' && synthesis) return <EditSynthesisSheet bookId={book.id} synthesis={synthesis} onClose={close} />;
+  if (view === 'further' && further?.content) {
+    return <FurtherEditSheet bookId={book.id} content={further.content} onClose={close} />;
+  }
   if (view === 'delete') return <DeleteBookDialog book={book} onClose={close} />;
+
+  const furtherEditable = Boolean(further?.content) && !isFurtherRunning(further);
 
   return (
     <Sheet open onClose={close} title="Options" compact>
@@ -55,6 +63,17 @@ export function BookMenu({ book, synthesis, open, onClose }: Props) {
           >
             <IconPencil size={20} />
             Modifier la synthèse
+          </button>
+        </li>
+        <li>
+          <button
+            type="button"
+            className={styles.item}
+            disabled={!furtherEditable}
+            onClick={() => setView('further')}
+          >
+            <IconPencil size={20} />
+            Modifier Plus loin
           </button>
         </li>
         <li>

@@ -2,11 +2,11 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { useBook } from '../../api/books';
+import { useFurther } from '../../api/further';
 import { queryKeys } from '../../api/queryClient';
 import { useSynthesis } from '../../api/synthesis';
 import { BookCover } from '../../components/BookCover';
 import { Button } from '../../components/Button';
-import { Card } from '../../components/Card';
 import { IconButton } from '../../components/IconButton';
 import { IconBack, IconCamera, IconMore } from '../../components/icons';
 import { MonoLabel } from '../../components/MonoLabel';
@@ -16,6 +16,7 @@ import { joinMeta, plural } from '../../lib/format';
 import { useStartReading } from '../session/useStartReading';
 import { BookMenu } from './BookMenu';
 import styles from './BookScreen.module.css';
+import { FurtherTab } from './FurtherTab';
 import { NotesTab } from './NotesTab';
 import { SynthesisTab } from './SynthesisTab';
 
@@ -31,6 +32,7 @@ export function BookScreen() {
   const [params, setParams] = useSearchParams();
   const book = useBook(bookId);
   const synthesis = useSynthesis(bookId);
+  const further = useFurther(bookId);
   const reading = useStartReading();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -124,13 +126,7 @@ export function BookScreen() {
       <div className={styles.panel} role="tabpanel">
         {tab === 'synthese' && <SynthesisTab query={synthesis} />}
         {tab === 'notes' && <NotesTab bookId={bookId} focusNoteId={focusNoteId} />}
-        {tab === 'plus-loin' && (
-          <Card>
-            <p className={styles.muted}>
-              Contexte, concepts liés, critiques et questions à méditer : cette section arrive bientôt.
-            </p>
-          </Card>
-        )}
+        {tab === 'plus-loin' && <FurtherTab bookId={bookId} query={further} />}
       </div>
 
       <BookMenu
@@ -138,6 +134,7 @@ export function BookScreen() {
         open={menuOpen}
         onClose={() => setMenuOpen(false)}
         synthesis={synthesis.data?.synthesis ?? null}
+        further={further.data?.further ?? null}
       />
 
       {reading.dialog}
