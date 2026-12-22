@@ -1,0 +1,165 @@
+.card {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.cardError {
+  border-color: rgb(255 107 94 / 0.35);
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding-top: 4px;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.message {
+  font-size: 17px;
+}
+
+.excerpt {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 17px;
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.meta,
+.muted {
+  color: var(--text-muted);
+  font-size: 15px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.actions > button {
+  height: 44px;
+  padding: 0 14px;
+  font-size: 15px;
+  gap: 8px;
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+/* Barre de progression simulée */
+
+.progress {
+  position: relative;
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+}
+
+.progressBar {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--busy);
+  transform-origin: left;
+  transition: transform 1s linear;
+}
+
+.progressIndeterminate {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 35%;
+  border-radius: inherit;
+  background: var(--text-muted);
+  animation: slide 1.2s ease-in-out infinite;
+}
+
+/* Icône de page */
+
+.thumb {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 9px;
+  width: 48px;
+  height: 64px;
+  padding: 14px 6px 0;
+  border-radius: 10px;
+  background: var(--paper);
+}
+
+.line,
+.mark {
+  height: 3px;
+  border-radius: 2px;
+  background: #b5ad9f;
+}
+
+.lineShort {
+  width: 55%;
+}
+
+.mark {
+  height: 6px;
+  margin: -1.5px 0;
+  background: var(--accent);
+}
+
+.markShort {
+  width: 55%;
+}
+
+.thumb_error {
+  background: #8a867e;
+}
+
+.thumb_error .line {
+  background: #6b6760;
+}
+
+.thumb_sending {
+  border: 1.5px dashed var(--border);
+  background: transparent;
+}
+
+.thumb_sending .line {
+  background: var(--border);
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes slide {
+  from {
+    left: -35%;
+  }
+  to {
+    left: 100%;
+  }
+}

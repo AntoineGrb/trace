@@ -1,0 +1,231 @@
+.editor {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: var(--page-max);
+  height: 100dvh;
+  margin: 0 auto;
+  padding: calc(var(--safe-top) + 16px) var(--gutter) calc(var(--safe-bottom) + 16px);
+  overflow: hidden;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.headerText {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  text-align: center;
+}
+
+.title {
+  font-family: var(--font-body);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* Zone de l'image : prend toute la hauteur restante. */
+.area {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-height: 0;
+  margin: 20px 0 16px;
+}
+
+.stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: 4px;
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.6);
+}
+
+.base,
+.base > canvas,
+.highlight {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Surlignage : jaune opaque sur ce calque, composé à 45 % en « multiply » (comme à l'export). */
+.highlight {
+  opacity: 0.45;
+  mix-blend-mode: multiply;
+  cursor: crosshair;
+}
+
+/* Hors du mode recadrage : zone exclue assombrie, coins en accent. */
+.cropMask {
+  position: absolute;
+  box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.6);
+  outline: 2px solid var(--accent);
+  pointer-events: none;
+}
+
+/* react-image-crop aux couleurs de l'app */
+.cropper {
+  display: block;
+  --rc-border-color: rgb(255 255 255 / 0.85);
+  --rc-focus-color: var(--accent);
+}
+
+.cropper :global(.ReactCrop__crop-selection) {
+  background-image: none !important;
+  outline: 1.5px solid rgb(255 255 255 / 0.85);
+  animation: none !important;
+}
+
+.cropper :global(.ReactCrop__drag-handle) {
+  width: 36px;
+  height: 36px;
+  border: none;
+  background: none;
+}
+
+.cropper :global(.ReactCrop__drag-handle)::after {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border: 0 solid var(--accent);
+  content: '';
+}
+
+.cropper :global(.ord-nw)::after {
+  top: 50%;
+  left: 50%;
+  border-top-width: 5px;
+  border-left-width: 5px;
+}
+
+.cropper :global(.ord-ne)::after {
+  top: 50%;
+  right: 50%;
+  border-top-width: 5px;
+  border-right-width: 5px;
+}
+
+.cropper :global(.ord-se)::after {
+  right: 50%;
+  bottom: 50%;
+  border-right-width: 5px;
+  border-bottom-width: 5px;
+}
+
+.cropper :global(.ord-sw)::after {
+  bottom: 50%;
+  left: 50%;
+  border-bottom-width: 5px;
+  border-left-width: 5px;
+}
+
+.cropper :global(.ReactCrop__drag-handle.ord-n),
+.cropper :global(.ReactCrop__drag-handle.ord-e),
+.cropper :global(.ReactCrop__drag-handle.ord-s),
+.cropper :global(.ReactCrop__drag-handle.ord-w) {
+  display: none;
+}
+
+.waiting {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+}
+
+.waitingText {
+  color: var(--text-muted);
+  font-size: 17px;
+}
+
+.error {
+  color: var(--danger);
+}
+
+/* Barre d'outils */
+
+.tools {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+}
+
+.tool {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text);
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.tool:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.toolActive {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.separator {
+  width: 1px;
+  height: 28px;
+  margin: 0 6px;
+  background: var(--border);
+}
+
+.hint {
+  color: var(--text-muted);
+  font-size: 14px;
+  text-align: center;
+}
+
+.footer {
+  display: flex;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.footer > button {
+  padding: 0 18px;
+  font-size: 17px;
+}
+
+.footer > .next {
+  flex: 1;
+  min-width: 0;
+  padding: 0 14px;
+}
+
+.footer > .next > span {
+  gap: 8px;
+}

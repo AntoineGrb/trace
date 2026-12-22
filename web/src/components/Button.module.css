@@ -55,3 +55,10 @@
   color: var(--text);
   box-shadow: inset 0 0 0 1.5px var(--border);
 }
+
+/* Libellé et icône éventuelle (ex. flèche) centrés verticalement. */
+.button > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}

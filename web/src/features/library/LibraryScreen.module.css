@@ -1,9 +1,14 @@
+.page {
+  /* Place pour le bouton flottant. */
+  padding-bottom: calc(var(--safe-bottom) + 120px);
+}
+
 .header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 32px;
+  margin-bottom: 28px;
 }
 
 .header > div {
@@ -24,9 +29,127 @@
   color: var(--accent-ink);
 }
 
+.loading {
+  display: grid;
+  place-items: center;
+  padding: 48px 0;
+  color: var(--text-muted);
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+.errorText {
+  color: var(--danger);
+}
+
+/* Carte « Session ouverte » */
+
+.sessionCard {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-bottom: 36px;
+  padding: 16px;
+}
+
+.sessionTop {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.sessionCover {
+  box-shadow: 0 8px 20px rgb(0 0 0 / 0.4);
+}
+
+.sessionInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.liveLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.liveDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.sessionTitle {
+  font-size: 23px;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+/* Liste des livres */
+
+.listLabel {
+  display: block;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.books {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bookRow {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+  text-decoration: none;
+}
+
+.bookRow:active {
+  opacity: 0.7;
+}
+
+.bookText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.bookTitle {
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.bookCount {
+  flex: none;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: right;
+}
+
+/* État vide */
+
 .empty {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 8px;
 }
 
@@ -48,10 +171,35 @@
   letter-spacing: -0.02em;
 }
 
-.emptyText {
+.logout {
+  display: block;
+  margin: 32px auto 0;
+  padding: 12px;
+  border: none;
+  background: none;
   color: var(--text-muted);
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
-.logout {
-  margin-top: 32px;
+/* Bouton flottant « Nouveau livre » */
+
+.fabZone {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 10;
+  display: flex;
+  justify-content: flex-end;
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: 0 var(--gutter) calc(var(--safe-bottom) + 20px);
+  pointer-events: none;
+}
+
+.fab {
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.5);
+  pointer-events: auto;
 }

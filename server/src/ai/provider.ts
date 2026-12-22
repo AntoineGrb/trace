@@ -10,7 +10,7 @@ export interface AiProvider {
   /** Appel avec image. Renvoie le texte JSON brut. */
   extract(input: {
     image: Buffer;
-    mimeType: 'image/jpeg';
+    mimeType: 'image/jpeg' | 'image/png';
     system: string;
     prompt: string;
     jsonSchema: object;

@@ -1,0 +1,50 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.textarea,
+.input {
+  width: 100%;
+  border: 1.5px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 17px;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.textarea {
+  min-height: 160px;
+  padding: 16px 18px;
+  border-radius: 20px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.input {
+  width: 140px;
+  height: 56px;
+  padding: 0 20px;
+  border-radius: var(--radius-pill);
+}
+
+.textarea:focus,
+.input:focus {
+  border-color: var(--accent);
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.error {
+  color: var(--danger);
+}

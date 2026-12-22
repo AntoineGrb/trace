@@ -1,0 +1,160 @@
+.page {
+  /* Place pour le bouton fixe du bas. */
+  padding-bottom: calc(var(--safe-bottom) + 120px);
+}
+
+.center {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 16px;
+  min-height: 100dvh;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.headerText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.sessionLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.liveDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: pulse 1.6s ease-in-out infinite;
+}
+
+.title {
+  font-size: 24px;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+/* Tuiles d'action */
+
+.tiles {
+  display: grid;
+  grid-template-columns: 2.3fr 1fr;
+  gap: 12px;
+  margin-bottom: 32px;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 132px;
+  padding: 22px 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  text-align: left;
+  transition: transform 0.12s ease;
+}
+
+.tile:active {
+  transform: scale(0.97);
+}
+
+.tilePhoto {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.tileText {
+  background: var(--surface);
+}
+
+.tileLabel {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+.tileSmallLabel {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.closedNote {
+  margin-bottom: 28px;
+  padding: 16px 20px;
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--text-muted);
+}
+
+/* Liste des pages */
+
+.listHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 14px;
+}
+
+.aiHint {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.empty {
+  padding: 24px 4px;
+  color: var(--text-muted);
+}
+
+.error {
+  margin-top: 12px;
+  color: var(--danger);
+  text-align: center;
+}
+
+/* Bouton fixe du bas */
+
+.footer {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 10;
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: 24px var(--gutter) calc(var(--safe-bottom) + 20px);
+  background: linear-gradient(to bottom, transparent, var(--bg) 40%);
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.3;
+  }
+}

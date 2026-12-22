@@ -1,0 +1,25 @@
+.text {
+  color: var(--text-muted);
+  font-size: 17px;
+}
+
+.text strong,
+.text em {
+  color: var(--text);
+  font-style: normal;
+  font-weight: 600;
+}
+
+.error {
+  margin-top: 12px;
+  color: var(--danger);
+  font-size: 15px;
+}
+
+.cancel {
+  flex: 1;
+}
+
+.confirm {
+  flex: 1.6;
+}

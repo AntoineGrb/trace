@@ -10,12 +10,14 @@ type Props = {
   title: string;
   /** Feuille plein écran (ex. « Nouveau livre ») plutôt qu'à hauteur du contenu. */
   full?: boolean;
+  /** Dialogue court (confirmation) : titre plus petit. */
+  compact?: boolean;
   children: ReactNode;
   footer?: ReactNode;
 };
 
 /** Feuille du bas avec poignée, fond assombri et fermeture par Échap. */
-export function Sheet({ open, onClose, title, full = false, children, footer }: Props) {
+export function Sheet({ open, onClose, title, full = false, compact = false, children, footer }: Props) {
   const titleId = useId();
 
   useEffect(() => {
@@ -45,7 +47,7 @@ export function Sheet({ open, onClose, title, full = false, children, footer }: 
       >
         <div className={styles.handle} aria-hidden="true" />
         <header className={styles.header}>
-          <h2 id={titleId} className={styles.title}>
+          <h2 id={titleId} className={[styles.title, compact && styles.compactTitle].filter(Boolean).join(' ')}>
             {title}
           </h2>
           <IconButton label="Fermer" onClick={onClose}>

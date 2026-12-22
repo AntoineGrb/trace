@@ -1,13 +1,18 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import fastifyCookie from '@fastify/cookie';
+import fastifyMultipart from '@fastify/multipart';
 import fastifyRateLimit from '@fastify/rate-limit';
 import fastifyStatic from '@fastify/static';
+import { MAX_UPLOAD_BYTES } from '@trace/shared';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { registerAuthGuard } from './auth.js';
 import { config } from './config.js';
 import { authRoutes } from './routes/auth.js';
+import { bookRoutes } from './routes/books.js';
+import { captureRoutes } from './routes/captures.js';
 import { healthRoutes } from './routes/health.js';
+import { sessionRoutes } from './routes/sessions.js';
 
 export async function buildApp(): Promise<FastifyInstance> {
   const app = Fastify({
@@ -18,6 +23,7 @@ export async function buildApp(): Promise<FastifyInstance> {
 
   await app.register(fastifyCookie, { secret: config.SESSION_SECRET });
   await app.register(fastifyRateLimit, { global: false });
+  await app.register(fastifyMultipart, { limits: { fileSize: MAX_UPLOAD_BYTES, files: 1, fields: 5 } });
   registerAuthGuard(app);
 
   app.setErrorHandler((error, request, reply) => {
@@ -34,6 +40,9 @@ export async function buildApp(): Promise<FastifyInstance> {
 
   await app.register(healthRoutes);
   await app.register(authRoutes);
+  await app.register(bookRoutes);
+  await app.register(sessionRoutes);
+  await app.register(captureRoutes);
 
   // En production, Fastify sert aussi le front, avec un repli SPA sur index.html.
   const serveWeb = config.isProduction && existsSync(path.join(config.paths.webDist, 'index.html'));

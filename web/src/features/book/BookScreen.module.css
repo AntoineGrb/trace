@@ -1,0 +1,51 @@
+.center {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 16px;
+  min-height: 100dvh;
+  text-align: center;
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+
+.hero {
+  display: flex;
+  align-items: flex-end;
+  gap: 20px;
+  margin-bottom: 28px;
+}
+
+.cover {
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.5);
+}
+
+.heroText {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.title {
+  font-size: clamp(28px, 8.5vw, 38px);
+  overflow-wrap: anywhere;
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+.error {
+  margin-top: 12px;
+  color: var(--danger);
+  text-align: center;
+}
+
+.placeholder {
+  margin-top: 28px;
+}

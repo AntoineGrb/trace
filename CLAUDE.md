@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## État du projet
 
-« trace » est une PWA personnelle (un seul utilisateur, en français uniquement) qui sert à garder des notes reformulées à partir de photos de pages de livres papier. **Phases 0 (socle) et 0 bis (couche IA) faites** ; prochaine étape : phase 1 (capture).
+« trace » est une PWA personnelle (un seul utilisateur, en français uniquement) qui sert à garder des notes reformulées à partir de photos de pages de livres papier. **Phases 0 (socle), 0 bis (couche IA) et 1 (capture) faites** ; prochaine étape : phase 2 (notes et synthèse). En attendant l'écran 5, la fin de session renvoie vers la fiche du livre, et les sessions terminées restent en `consolidating` jusqu'au worker de la phase 2.
 
 - `docs/Cadrage – App de notes de lecture (MVP).md` : la source de vérité pour le périmètre, le modèle de données, les règles IA, le déploiement et le plan par phases. À lire avant toute décision de conception.
 - `docs/Plan – Implémentation MVP.md` : la feuille de route phase par phase (API, couche IA, worker, écrans), avec les décisions par défaut.
@@ -31,6 +31,11 @@ Monorepo npm workspaces (`shared`, `server`, `web`), Node 24. Config locale : `.
 - `server/src/config.ts` valide l'environnement avec Zod et charge le `.env` racine s'il existe ; le serveur refuse de démarrer si une variable manque. Les chemins (`config.paths`) sont résolus depuis la racine du dépôt.
 - Auth : cookie signé `trace_auth` (1 an, `httpOnly`, `sameSite: strict`) ; le hook `onRequest` de `server/src/auth.ts` protège tout `/api/*` sauf `health`, `auth/login` et `auth/logout`.
 - Couche IA : `server/src/ai/` — `provider.ts` (interface + `getProvider(task)`), `gemini.ts`, `structured.ts` (`runStructured` : JSON → Zod → une relance avec la raison du rejet → `AiOutputError`), `prompts/` (un fichier par traitement, avec `version`), `extraction.ts` (`extractPassages`, à appeler par le worker de la phase 1). Schémas de sortie dans `shared/src/ai-schemas.ts`.
+- Routes : `server/src/routes/` (books, sessions, captures). Utilitaires HTTP dans `http.ts` (`HttpError`, `parseId`, `parseBody`) ; lectures agrégées dans `db/queries.ts`. Dans un `sql` Drizzle sur une seule table, qualifier les colonnes à la main (`"books"."id"`) : Drizzle ne le fait pas et une sous-requête prendrait sa propre colonne.
+- Photos : `DATA_DIR/uploads/<captureId>.jpg|png` (type détecté par les premiers octets), `captures.image_path` ne stocke que le nom. Couvertures : `DATA_DIR/covers/<bookId>.jpg`, téléchargées en arrière-plan à la création.
+- Worker : `server/src/worker/loop.ts` (un job à la fois, purge horaire), `extraction.ts` (vérifie après l'appel IA que la capture n'a pas été supprimée ou reprise entre-temps), `purge.ts`. Démarré dans `index.ts`.
+- File d'envoi des photos : `web/src/lib/uploadQueue.ts` (en mémoire, envois un par un). La photo passe de l'écran de session à l'éditeur par `lib/pendingPhoto.ts`. Dans « Envoyer, page suivante », `input.click()` doit rester synchrone, avant tout `await`.
+- `api/queryClient.ts` ne doit pas importer le routeur (cycle de modules : en dev, le HMR crée alors plusieurs caches React Query) ; la redirection sur 401 est injectée par `main.tsx`.
 - Front : CSS Modules + variables (`web/src/styles/tokens.css`), composants de base dans `web/src/components/`, un dossier par écran dans `web/src/features/`. Un 401 renvoie vers `/login` (gestionnaire global de React Query dans `main.tsx`).
 
 ## Architecture prévue
