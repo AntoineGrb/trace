@@ -6,6 +6,7 @@
 }
 
 .error {
+  margin-bottom: 12px;
   color: var(--danger);
 }
 
@@ -13,16 +14,201 @@
   color: var(--text-muted);
 }
 
-.label {
-  margin-bottom: 14px;
+/* Messages (pas d'ISBN, jamais généré, pas assez d'informations) */
+
+.notice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.noticeTitle {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.notice > button {
+  margin-top: 6px;
+}
+
+/* Synthèse du livre */
+
+.book {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.bannerLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.regenerate {
+  background: transparent;
+}
+
+.running {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ai);
+  font-size: 15px;
+}
+
+.runningDot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--ai);
+  animation: pulse 1.6s ease-in-out infinite;
+}
+
+.failure {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 18px 20px;
+  border: 1px solid var(--danger);
+  border-radius: 22px;
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
 }
 
 .summary {
-  margin-bottom: 28px;
   font-size: 22px;
   font-weight: 500;
   line-height: 1.5;
   letter-spacing: -0.01em;
+}
+
+.sectionLabel {
+  display: block;
+  margin-bottom: 14px;
+}
+
+.context {
+  color: var(--text-muted);
+  font-size: 17px;
+  line-height: 1.55;
+}
+
+.themes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--border);
+}
+
+.theme {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  gap: 12px;
+  padding: 20px 0;
+  border-top: 1px solid var(--border);
+}
+
+.themeNumber {
+  color: var(--ai);
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+.themeTitle {
+  margin-bottom: 6px;
+  font-size: 19px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.themeText {
+  color: var(--text-muted);
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+.sources {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sourceList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.source {
+  display: inline-block;
+  max-width: 100%;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  color: var(--text-muted);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+/* Génération en cours, sans contenu précédent */
+
+.skeletons {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.skeleton {
+  border-radius: var(--radius-card);
+  background: linear-gradient(90deg, var(--ai-surface) 0%, #2a2549 50%, var(--ai-surface) 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+.skeletonSummary {
+  height: 180px;
+}
+
+.skeletonTheme {
+  height: 110px;
+}
+
+/* Points clés des notes du lecteur */
+
+.mine {
+  margin-top: 44px;
+  padding-top: 28px;
+  border-top: 1px solid var(--border);
+}
+
+.mineTitle {
+  margin-bottom: 8px;
+  font-size: 25px;
+  line-height: 1.1;
 }
 
 .ideas {
@@ -49,4 +235,19 @@
   font-weight: 800;
   line-height: 1.05;
   letter-spacing: -0.02em;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
 }

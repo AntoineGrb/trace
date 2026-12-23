@@ -12,8 +12,6 @@ export const BRUSH_RATIO = 0.035;
 
 export type Point = { x: number; y: number };
 export type Stroke = Point[];
-/** Rectangle en pixels de l'image de travail. */
-export type Rect = { x: number; y: number; width: number; height: number };
 
 async function decode(file: Blob): Promise<{ source: CanvasImageSource; width: number; height: number; close: () => void }> {
   try {
@@ -89,18 +87,17 @@ function toBlob(canvas: HTMLCanvasElement): Promise<Blob> {
 }
 
 /**
- * Image envoyée : recadrage, puis image de travail et surlignage composé
- * (jaune à 45 % en « multiply », le texte reste lisible pour l'IA). JPEG 0,85.
+ * Image envoyée : la page entière (l'IA lit aussi le texte autour du surlignage),
+ * surlignage composé (jaune à 45 % en « multiply », le texte reste lisible pour l'IA). JPEG 0,85.
  */
-export async function exportEdited(input: { image: HTMLCanvasElement; strokes: Stroke[]; crop: Rect | null }): Promise<Blob> {
+export async function exportEdited(input: { image: HTMLCanvasElement; strokes: Stroke[] }): Promise<Blob> {
   const { image, strokes } = input;
-  const crop = input.crop ?? { x: 0, y: 0, width: image.width, height: image.height };
   const out = document.createElement('canvas');
-  out.width = Math.max(1, Math.round(crop.width));
-  out.height = Math.max(1, Math.round(crop.height));
+  out.width = image.width;
+  out.height = image.height;
   const ctx = out.getContext('2d');
   if (!ctx) throw new Error('Canvas indisponible.');
-  ctx.drawImage(image, -crop.x, -crop.y);
+  ctx.drawImage(image, 0, 0);
 
   if (strokes.length > 0) {
     const layer = document.createElement('canvas');
@@ -111,7 +108,7 @@ export async function exportEdited(input: { image: HTMLCanvasElement; strokes: S
     drawStrokes(layerCtx, strokes, brushFor(image));
     ctx.globalAlpha = HIGHLIGHT_ALPHA;
     ctx.globalCompositeOperation = 'multiply';
-    ctx.drawImage(layer, -crop.x, -crop.y);
+    ctx.drawImage(layer, 0, 0);
   }
   return toBlob(out);
 }

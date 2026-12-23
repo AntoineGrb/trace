@@ -38,7 +38,9 @@ Le port 3000 n'écoute que sur `127.0.0.1` : l'app n'est jamais exposée sur Int
 4. Dans la liste des modèles d'AI Studio, choisis un modèle **Flash** (rapide et peu coûteux, suffisant pour lire des photos) et recopie son **nom exact** (l'identifiant affiché dans le code d'exemple de l'API, pas le nom commercial). Il ira dans `GEMINI_MODEL`.
 5. Le quota gratuit suffit pour démarrer. Dans l'EEE, les règles des services payants s'appliquent même sur le quota gratuit ([conditions de l'API Gemini](https://ai.google.dev/terms)).
 
-> Tu pourras plus tard utiliser un modèle plus puissant pour un seul traitement (par exemple le regroupement en notes) avec `GEMINI_MODEL_GROUPING`, sans toucher au reste.
+> Tu peux utiliser un modèle plus puissant pour un seul traitement (par exemple la synthèse du livre) avec `GEMINI_MODEL_SYNTHESIS`, sans toucher au reste. Le niveau de réflexion se règle de la même façon : `GEMINI_THINKING_SYNTHESIS=low` (valeurs `minimal`, `low`, `medium`, `high` ; sinon le défaut du modèle). Voir `.env.example` pour la liste des traitements.
+>
+> La synthèse du livre utilise la recherche Google intégrée à Gemini (*grounding*), facturée à la requête au-delà du quota gratuit : négligeable à ce volume (deux appels par livre ajouté).
 
 ## 2. Préparer le VPS
 

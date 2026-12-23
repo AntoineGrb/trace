@@ -123,10 +123,12 @@ function SessionEnd({ summary }: { summary: SessionSummary }) {
         <p className={styles.empty}>Aucune note cette fois : aucune page n’a pu être lue.</p>
       )}
 
-      {consolidating && summary.consolidationStep === 'synthesis' && !summary.error && (
+      {consolidating && summary.consolidationStep !== 'notes' && !summary.error && (
         <p className={`${styles.status} ${styles.statusAi}`} role="status">
           <span className={styles.statusDot} />
-          Synthèse du livre en cours de mise à jour…
+          {summary.consolidationStep === 'analysis'
+            ? 'L’IA analyse tes notes…'
+            : 'Points clés du livre en cours de mise à jour…'}
         </p>
       )}
       {summary.ignoredCaptures > 0 && (

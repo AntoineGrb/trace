@@ -1,11 +1,12 @@
 import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import type { FastifyBaseLogger } from 'fastify';
+import { analyzeNotes } from '../ai/analysis.js';
 import { groupPassages } from '../ai/grouping.js';
+import { extractKeyIdeas } from '../ai/keyIdeas.js';
 import { AiOutputError } from '../ai/structured.js';
-import { synthesizeBook } from '../ai/synthesis.js';
 import { db } from '../db/client.js';
 import { formatPageRange, listBookNotes } from '../db/queries.js';
-import { books, bookSyntheses, readingSessions } from '../db/schema.js';
+import { bookKeyIdeas, books, notes, readingSessions } from '../db/schema.js';
 import { applyGrouping, loadSessionPassages, StaleSessionError, validateGrouping } from '../services/consolidation.js';
 
 const MESSAGES = {
@@ -13,11 +14,20 @@ const MESSAGES = {
     invalidOutput: 'L’IA a renvoyé un regroupement inexploitable. Relance-la.',
     technical: 'L’IA n’a pas pu rédiger les notes (erreur technique). Relance-la dans un instant.',
   },
-  synthesis: {
-    invalidOutput: 'L’IA a renvoyé une synthèse inexploitable. Relance-la.',
-    technical: 'L’IA n’a pas pu mettre à jour la synthèse (erreur technique). Relance-la dans un instant.',
+  analysis: {
+    invalidOutput: 'L’IA a renvoyé des analyses inexploitables. Relance-la.',
+    technical: 'L’IA n’a pas pu analyser les notes (erreur technique). Relance-la dans un instant.',
+  },
+  key_ideas: {
+    invalidOutput: 'L’IA a renvoyé des points clés inexploitables. Relance-la.',
+    technical: 'L’IA n’a pas pu mettre à jour les points clés (erreur technique). Relance-la dans un instant.',
   },
 };
+
+/** Notes analysées par appel : une session longue passe en plusieurs jobs. */
+const ANALYSIS_BATCH_SIZE = 8;
+/** Passages transmis aux points clés : tronqués au-delà. */
+const KEY_IDEAS_PASSAGE_MAX = 400;
 
 type Session = typeof readingSessions.$inferSelect;
 type Book = typeof books.$inferSelect;
@@ -32,7 +42,7 @@ function closeSession(sessionId: number): void {
 /**
  * Consolidation, un job : la plus ancienne session `consolidating`, sans
  * erreur, dont toutes les pages ont été lues par l'IA (les pages en erreur
- * sont ignorées). Exécute l'étape enregistrée (`notes` puis `synthesis`).
+ * sont ignorées). Exécute l'étape enregistrée (`notes`, `analysis`, puis `key_ideas`).
  * Renvoie false s'il n'y avait rien à faire.
  */
 export async function runNextConsolidation(log: FastifyBaseLogger): Promise<boolean> {
@@ -63,7 +73,8 @@ export async function runNextConsolidation(log: FastifyBaseLogger): Promise<bool
 
   try {
     if (step === 'notes') await runNotesStep(session, book, jobLog);
-    else await runSynthesisStep(session, book, jobLog);
+    else if (step === 'analysis') await runAnalysisStep(session, book, jobLog);
+    else await runKeyIdeasStep(session, book, jobLog);
     jobLog.info({ durationMs: Date.now() - startedAt }, 'Consolidation : étape terminée');
   } catch (error) {
     if (error instanceof StaleSessionError) {
@@ -86,7 +97,7 @@ export async function runNextConsolidation(log: FastifyBaseLogger): Promise<bool
 async function runNotesStep(session: Session, book: Book, log: FastifyBaseLogger): Promise<void> {
   const sessionPassages = loadSessionPassages(session.id);
 
-  // Aucune page lisible : rien à regrouper, la synthèse ne change pas.
+  // Aucune page lisible : rien à regrouper, rien à analyser, les points clés ne changent pas.
   if (sessionPassages.length === 0) {
     closeSession(session.id);
     log.info('Consolidation : aucun passage, session close sans IA');
@@ -103,9 +114,9 @@ async function runNotesStep(session: Session, book: Book, log: FastifyBaseLogger
     notes: bookNotes.map((note) => ({
       id: note.id,
       title: note.title,
-      reformulation: note.reformulation,
       userEdited: note.userEdited,
       pages: formatPageRange(note.pageStart, note.pageEnd),
+      passages: note.passages.slice(0, 3).map((passage) => truncate(passage.text, 200)),
     })),
     passages: sessionPassages.map((passage) => ({
       id: passage.id,
@@ -121,54 +132,99 @@ async function runNotesStep(session: Session, book: Book, log: FastifyBaseLogger
   log.info({ model, passages: snapshotIds.length, ...result }, 'Consolidation : notes rédigées');
 }
 
-/** Étape `synthesis` : synthèse du livre régénérée en entier à partir de toutes ses notes. */
-async function runSynthesisStep(session: Session, book: Book, log: FastifyBaseLogger): Promise<void> {
+/** Étape `analysis` : analyse des notes dont l'analyse est à faire, par lots. */
+async function runAnalysisStep(session: Session, book: Book, log: FastifyBaseLogger): Promise<void> {
+  const pending = listBookNotes(book.id).filter((note) => note.analysis === null && note.passages.length > 0);
+  const batch = pending.slice(0, ANALYSIS_BATCH_SIZE);
+  const isLastBatch = pending.length <= ANALYSIS_BATCH_SIZE;
+
+  const advance = (tx: Pick<typeof db, 'update'>) =>
+    tx
+      .update(readingSessions)
+      .set({ consolidationStep: 'key_ideas', error: null })
+      .where(and(eq(readingSessions.id, session.id), eq(readingSessions.status, 'consolidating')))
+      .run();
+
+  if (batch.length === 0) {
+    advance(db);
+    log.info('Consolidation : aucune note à analyser');
+    return;
+  }
+
+  const { analyses, promptVersion, model } = await analyzeNotes({
+    bookTitle: book.title,
+    author: book.author,
+    notes: batch.map((note) => ({
+      noteId: note.id,
+      title: note.title,
+      readerComment: note.comment,
+      passages: note.passages.map((passage) => ({
+        page: passage.page,
+        text: passage.text,
+        contextBefore: passage.contextBefore,
+        contextAfter: passage.contextAfter,
+      })),
+    })),
+  });
+
+  db.transaction((tx) => {
+    // Une note supprimée pendant l'appel n'est simplement pas mise à jour.
+    for (const [noteId, analysis] of analyses) {
+      tx.update(notes)
+        .set({ analysis, analysisPromptVersion: promptVersion })
+        .where(and(eq(notes.id, noteId), isNull(notes.analysis)))
+        .run();
+    }
+    if (isLastBatch) advance(tx);
+  });
+  log.info({ model, analyzed: analyses.size, remaining: pending.length - batch.length }, 'Consolidation : notes analysées');
+}
+
+/** Étape `key_ideas` : points clés régénérés en entier à partir de toutes les notes du livre. */
+async function runKeyIdeasStep(session: Session, book: Book, log: FastifyBaseLogger): Promise<void> {
   const bookNotes = listBookNotes(book.id);
 
   if (bookNotes.length === 0) {
-    // Toutes les notes ont été supprimées : plus de synthèse.
+    // Toutes les notes ont été supprimées : plus de points clés.
     db.transaction((tx) => {
-      tx.delete(bookSyntheses).where(eq(bookSyntheses.bookId, book.id)).run();
+      tx.delete(bookKeyIdeas).where(eq(bookKeyIdeas.bookId, book.id)).run();
       tx.update(readingSessions)
         .set({ status: 'closed', consolidationStep: null, error: null })
         .where(eq(readingSessions.id, session.id))
         .run();
     });
-    log.info('Consolidation : aucune note, synthèse supprimée');
+    log.info('Consolidation : aucune note, points clés supprimés');
     return;
   }
 
-  const { output, promptVersion, model } = await synthesizeBook({
+  const { ideas, promptVersion, model } = await extractKeyIdeas({
     bookTitle: book.title,
     author: book.author,
     notes: bookNotes.map((note) => ({
       title: note.title,
-      reformulation: note.reformulation,
       pages: formatPageRange(note.pageStart, note.pageEnd),
+      passages: note.passages.map((passage) => truncate(passage.text, KEY_IDEAS_PASSAGE_MAX)),
       readerComment: note.comment,
     })),
   });
 
-  const now = new Date();
-  const values = {
-    summary: output.summary,
-    keyIdeas: output.keyIdeas,
-    notesCount: bookNotes.length,
-    generatedAt: now,
-    promptVersion,
-  };
+  const values = { ideas, notesCount: bookNotes.length, generatedAt: new Date(), promptVersion };
   db.transaction((tx) => {
     // Le livre a pu être supprimé pendant l'appel (cascade) : rien à écrire.
     const stillThere = tx.select({ id: books.id }).from(books).where(eq(books.id, book.id)).get();
     if (!stillThere) return;
-    tx.insert(bookSyntheses)
+    tx.insert(bookKeyIdeas)
       .values({ bookId: book.id, ...values })
-      .onConflictDoUpdate({ target: bookSyntheses.bookId, set: values })
+      .onConflictDoUpdate({ target: bookKeyIdeas.bookId, set: values })
       .run();
     tx.update(readingSessions)
       .set({ status: 'closed', consolidationStep: null, error: null })
       .where(and(eq(readingSessions.id, session.id), eq(readingSessions.status, 'consolidating')))
       .run();
   });
-  log.info({ model, notes: bookNotes.length, keyIdeas: output.keyIdeas.length }, 'Consolidation : synthèse à jour');
+  log.info({ model, notes: bookNotes.length, keyIdeas: ideas.length }, 'Consolidation : points clés à jour');
+}
+
+function truncate(text: string, max: number): string {
+  return text.length > max ? `${text.slice(0, max).trimEnd()}…` : text;
 }

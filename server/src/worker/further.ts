@@ -4,7 +4,7 @@ import { generateFurther } from '../ai/further.js';
 import { AiOutputError } from '../ai/structured.js';
 import { db } from '../db/client.js';
 import { listBookNotes } from '../db/queries.js';
-import { bookFurther, books, bookSyntheses } from '../db/schema.js';
+import { bookFurther, bookKeyIdeas, books, bookSyntheses } from '../db/schema.js';
 
 const MESSAGES = {
   invalidOutput: 'L’IA a renvoyé un contenu inexploitable. Réessaie.',
@@ -40,11 +40,15 @@ export async function runNextFurther(log: FastifyBaseLogger): Promise<boolean> {
 
   try {
     const synthesis = db.select().from(bookSyntheses).where(eq(bookSyntheses.bookId, book.id)).get();
+    const keyIdeas = db.select().from(bookKeyIdeas).where(eq(bookKeyIdeas.bookId, book.id)).get();
     const { output, promptVersion, model } = await generateFurther({
       bookTitle: book.title,
       author: book.author,
       year: book.year,
-      synthesis: synthesis ? { summary: synthesis.summary, keyIdeas: synthesis.keyIdeas } : null,
+      synthesis:
+        synthesis?.summary || keyIdeas
+          ? { summary: synthesis?.summary ?? '', keyIdeas: keyIdeas?.ideas ?? [] }
+          : null,
       noteTitles: listBookNotes(book.id).map((note) => note.title),
     });
 

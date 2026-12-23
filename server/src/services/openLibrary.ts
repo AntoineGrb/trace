@@ -1,4 +1,4 @@
-import type { BookLookupResponse, BookLookupResult } from '@trace/shared';
+import { normalizeIsbn, type BookLookupResponse, type BookLookupResult } from '@trace/shared';
 import type { FastifyBaseLogger } from 'fastify';
 import { config } from '../config.js';
 
@@ -12,12 +12,14 @@ type SearchDoc = {
   author_name?: string[];
   first_publish_year?: number;
   cover_i?: number;
+  isbn?: string[];
 };
 
-/** ISBN-10 ou ISBN-13 (tirets et espaces tolérés), normalisé ; sinon null. */
-function asIsbn(query: string): string | null {
-  const compact = query.replace(/[\s-]/g, '').toUpperCase();
-  return /^(\d{9}[\dX]|\d{13})$/.test(compact) ? compact : null;
+/** L'ISBN cherché s'il figure parmi ceux de l'œuvre, sinon le premier ISBN-13, sinon le premier. */
+function pickIsbn(isbns: string[] | undefined, searched: string | null): string | null {
+  const valid = (isbns ?? []).map(normalizeIsbn).filter((isbn): isbn is string => isbn !== null);
+  if (searched && valid.includes(searched)) return searched;
+  return valid.find((isbn) => isbn.length === 13) ?? valid[0] ?? null;
 }
 
 /**
@@ -25,10 +27,10 @@ function asIsbn(query: string): string | null {
  * renvoie une liste vide avec `unavailable: true` (le front propose la saisie à la main).
  */
 export async function lookupBooks(query: string, log: FastifyBaseLogger): Promise<BookLookupResponse> {
-  const isbn = asIsbn(query);
+  const isbn = normalizeIsbn(query);
   const params = new URLSearchParams({
     q: isbn ? `isbn:${isbn}` : query,
-    fields: 'key,title,author_name,first_publish_year,cover_i',
+    fields: 'key,title,author_name,first_publish_year,cover_i,isbn',
     limit: String(MAX_RESULTS),
   });
 
@@ -49,6 +51,7 @@ export async function lookupBooks(query: string, log: FastifyBaseLogger): Promis
         author: doc.author_name?.[0] ?? null,
         year: doc.first_publish_year ?? null,
         coverId: doc.cover_i ?? null,
+        isbn: pickIsbn(doc.isbn, isbn),
       }));
     return { results, unavailable: false };
   } catch (error) {

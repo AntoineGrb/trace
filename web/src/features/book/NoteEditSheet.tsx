@@ -9,19 +9,17 @@ import { Sheet } from '../../components/Sheet';
 
 type Props = { bookId: number; note: NoteDto | null; onClose: () => void };
 
-/** Édition d'une note : titre, reformulation, commentaire ; suppression avec confirmation. */
+/** Édition d'une note : titre, commentaire ; suppression avec confirmation. */
 export function NoteEditSheet({ bookId, note, onClose }: Props) {
   const update = useUpdateNote(bookId);
   const remove = useDeleteNote(bookId);
   const [title, setTitle] = useState('');
-  const [reformulation, setReformulation] = useState('');
   const [comment, setComment] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   useEffect(() => {
     if (!note) return;
     setTitle(note.title);
-    setReformulation(note.reformulation);
     setComment(note.comment ?? '');
     setConfirmDelete(false);
     update.reset();
@@ -30,14 +28,14 @@ export function NoteEditSheet({ bookId, note, onClose }: Props) {
 
   if (!note) return null;
 
-  const valid = title.trim() !== '' && reformulation.trim() !== '';
-  const textChanged = title.trim() !== note.title || reformulation.trim() !== note.reformulation;
+  const valid = title.trim() !== '';
+  const textChanged = title.trim() !== note.title;
 
   const submit = (event?: FormEvent) => {
     event?.preventDefault();
     if (!valid) return;
     update.mutate(
-      { id: note.id, body: { title: title.trim(), reformulation: reformulation.trim(), comment: comment.trim() || null } },
+      { id: note.id, body: { title: title.trim(), comment: comment.trim() || null } },
       { onSuccess: onClose },
     );
   };
@@ -81,18 +79,8 @@ export function NoteEditSheet({ bookId, note, onClose }: Props) {
             onChange={(event) => setTitle(event.target.value)}
           />
         </label>
-        <label className={forms.field}>
-          <MonoLabel>Reformulation</MonoLabel>
-          <textarea
-            className={forms.textarea}
-            rows={5}
-            value={reformulation}
-            aria-invalid={reformulation.trim() === ''}
-            onChange={(event) => setReformulation(event.target.value)}
-          />
-        </label>
         {(textChanged || note.userEdited) && (
-          <p className={forms.hint}>Une note modifiée à la main n’est plus jamais réécrite par l’IA.</p>
+          <p className={forms.hint}>Un titre modifié à la main n’est plus jamais réécrit par l’IA.</p>
         )}
         <label className={forms.field}>
           <MonoLabel>Mon commentaire</MonoLabel>

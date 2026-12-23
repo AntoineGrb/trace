@@ -51,11 +51,13 @@ export type LibraryResponse = {
 };
 
 export type BookDetail = BookRef & {
+  /** ISBN normalisé (sans tirets) : sans lui, pas de synthèse du livre. */
+  isbn: string | null;
   notesCount: number;
   sessionsCount: number;
   /** Session active de ce livre, s'il y en a une. */
   activeSessionId: number | null;
-  /** Une session terminée de ce livre est en cours de consolidation (notes, synthèse). */
+  /** Une session terminée de ce livre est en cours de consolidation (notes, analyses, points clés). */
   updating: boolean;
 };
 
@@ -66,6 +68,8 @@ export type BookLookupResult = {
   author: string | null;
   year: number | null;
   coverId: number | null;
+  /** Un ISBN de l'œuvre (ISBN-13 de préférence), s'il est connu. */
+  isbn: string | null;
 };
 
 export type BookLookupResponse = {
@@ -82,6 +86,27 @@ const optionalText = (max: number) =>
     .nullish()
     .transform((value) => (value ? value : null));
 
+/** ISBN-10 ou ISBN-13, tirets et espaces tolérés ; renvoie la forme compacte, sinon null. */
+export function normalizeIsbn(value: string): string | null {
+  const compact = value.replace(/[\s-]/g, '').toUpperCase();
+  return /^(\d{9}[\dX]|\d{13})$/.test(compact) ? compact : null;
+}
+
+const isbnSchema = z
+  .string()
+  .trim()
+  .max(32)
+  .nullish()
+  .transform((value, ctx) => {
+    if (!value) return null;
+    const isbn = normalizeIsbn(value);
+    if (!isbn) {
+      ctx.addIssue({ code: 'custom', message: 'ISBN invalide (10 ou 13 chiffres).' });
+      return z.NEVER;
+    }
+    return isbn;
+  });
+
 const yearSchema = z
   .number({ error: 'L’année doit être un nombre.' })
   .int('L’année doit être un nombre entier.')
@@ -96,6 +121,7 @@ export const createBookBodySchema = z.object({
   year: yearSchema,
   openLibraryId: optionalText(64),
   coverId: z.number().int().positive().nullish().transform((value) => value ?? null),
+  isbn: isbnSchema,
   startSession: z.boolean().default(false),
 });
 export type CreateBookBody = z.input<typeof createBookBodySchema>;
@@ -110,12 +136,16 @@ export const updateBookBodySchema = z.object({
   title: z.string().trim().min(1, 'Le titre est obligatoire.').max(300).optional(),
   author: optionalText(200).optional(),
   year: yearSchema.optional(),
+  isbn: isbnSchema.optional(),
 });
 export type UpdateBookBody = z.input<typeof updateBookBodySchema>;
 
 // --- Sessions ------------------------------------------------------------------
 
 export type SessionStatus = 'active' | 'consolidating' | 'closed';
+
+/** Étapes de la consolidation, dans l'ordre. */
+export type ConsolidationStep = 'notes' | 'analysis' | 'key_ideas';
 
 /** Corps d'une réponse 409 : une session est déjà active sur un autre livre. */
 export type SessionConflictBody = ApiErrorBody & {
@@ -155,7 +185,7 @@ export type SessionDetail = {
   startedAt: number;
   endedAt: number | null;
   comment: string | null;
-  consolidationStep: 'notes' | 'synthesis' | null;
+  consolidationStep: ConsolidationStep | null;
   error: string | null;
   book: BookRef;
   captures: CaptureDto[];
@@ -173,7 +203,7 @@ export type SessionSummary = {
   id: number;
   number: number;
   status: SessionStatus;
-  consolidationStep: 'notes' | 'synthesis' | null;
+  consolidationStep: ConsolidationStep | null;
   /** Message de l'échec de la consolidation (« Relancer » possible). */
   error: string | null;
   book: BookRef;
@@ -225,14 +255,18 @@ export type PassageDto = {
   page: number | null;
   /** Coupé ou en partie illisible : « peu lisible ». */
   unclear: boolean;
+  /** Texte autour du passage sur la photo, mot pour mot (null pour un passage tapé). */
+  contextBefore: string | null;
+  contextAfter: string | null;
 };
 
 export type NoteDto = {
   id: number;
   title: string;
-  reformulation: string;
+  /** Analyse de l'IA (passages, contexte, interprétation) ; null tant qu'elle n'est pas rédigée. */
+  analysis: string | null;
   comment: string | null;
-  /** Modifiée à la main : l'IA ne la réécrit plus. */
+  /** Titre modifié à la main : l'IA ne le réécrit plus. */
   userEdited: boolean;
   /** Numéro de la session de création (null si elle a disparu). */
   sessionNumber: number | null;
@@ -251,7 +285,6 @@ const noteText = (label: string, max: number) =>
 
 export const updateNoteBodySchema = z.object({
   title: noteText('Le titre', 200).optional(),
-  reformulation: noteText('La reformulation', 5000).optional(),
   comment: z
     .string()
     .trim()
@@ -270,28 +303,46 @@ export type UpdatePassageBody = z.input<typeof updatePassageBodySchema>;
 
 // --- Synthèse ------------------------------------------------------------------
 
+export type SynthesisStatus = 'pending' | 'processing' | 'done' | 'insufficient' | 'error';
+
+export type WebSource = { title: string; uri: string };
+
+/**
+ * Synthèse du livre lui-même (recherches web), générée une fois quand le livre a
+ * un ISBN, régénérable. Le contenu précédent reste lisible pendant une régénération.
+ */
 export type SynthesisDto = {
-  /** Prose ; une expression-clé peut être entourée de ** **. */
-  summary: string;
-  keyIdeas: string[];
+  status: SynthesisStatus;
+  /** Message lisible de l'échec de la dernière génération. */
+  error: string | null;
+  /** Statut `insufficient` : pourquoi l'IA n'a pas proposé de synthèse. */
+  reason: string | null;
+  /** null tant qu'aucune génération n'a abouti. */
+  content: {
+    /** Prose ; une expression-clé peut être entourée de ** **. */
+    summary: string;
+    context: string | null;
+    themes: { title: string; text: string }[];
+    sources: WebSource[];
+  } | null;
+  generatedAt: number | null;
+};
+
+/** Points clés tirés des notes du lecteur, régénérés à chaque fin de session. */
+export type KeyIdeasDto = {
+  ideas: string[];
   notesCount: number;
   generatedAt: number;
 };
 
 export type SynthesisResponse = {
+  /** Sans ISBN, pas de synthèse du livre. */
+  hasIsbn: boolean;
   synthesis: SynthesisDto | null;
-  /** Une session de ce livre est en cours de consolidation : la synthèse va changer. */
+  keyIdeas: KeyIdeasDto | null;
+  /** Une session de ce livre est en cours de consolidation : les points clés vont changer. */
   updating: boolean;
 };
-
-export const updateSynthesisBodySchema = z.object({
-  summary: noteText('Le résumé', 5000).optional(),
-  keyIdeas: z
-    .array(z.string().trim().min(1, 'Une idée clé ne peut pas être vide.').max(1000))
-    .max(20, 'Vingt idées clés au plus.')
-    .optional(),
-});
-export type UpdateSynthesisBody = z.input<typeof updateSynthesisBodySchema>;
 
 // --- Pour aller plus loin ------------------------------------------------------
 
@@ -347,7 +398,7 @@ export type SearchType = 'all' | 'notes' | 'comments' | 'books';
 export type SearchBookRef = { id: number; title: string };
 
 export type SearchResult =
-  /** Une note (trouvée par son titre, sa reformulation ou l'un de ses passages). */
+  /** Une note (trouvée par son titre ou l'un de ses passages). */
   | {
       kind: 'note';
       noteId: number;
@@ -355,9 +406,9 @@ export type SearchResult =
       page: number | null;
       /** Titre de la note, avec marques si le mot y figure. */
       title: string;
-      /** Extrait de la reformulation ou du passage trouvé. */
+      /** Extrait du passage trouvé (vide si seul le titre correspond). */
       excerpt: string;
-      /** L'extrait vient d'un passage exact (et non de la reformulation). */
+      /** L'extrait vient d'un passage exact. */
       fromPassage: boolean;
     }
   /** Un passage sans note (session en cours de lecture ou note supprimée). */

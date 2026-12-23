@@ -96,6 +96,8 @@ export async function runNextExtraction(log: FastifyBaseLogger): Promise<boolean
             text: passage.text.trim(),
             page: passage.page,
             unclear: passage.unclear,
+            contextBefore: passage.contextBefore.trim() || null,
+            contextAfter: passage.contextAfter.trim() || null,
           })),
         )
         .run();

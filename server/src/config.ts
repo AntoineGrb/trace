@@ -17,6 +17,17 @@ const optional = z
   .optional()
   .transform((value) => (value ? value : undefined));
 
+/** Niveau de réflexion Gemini (insensible à la casse) ; absent = défaut du modèle. */
+const thinkingLevel = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .optional()
+  .transform((value) => (value ? value : undefined))
+  .pipe(
+    z.enum(['minimal', 'low', 'medium', 'high'], { error: 'doit valoir minimal, low, medium ou high' }).optional(),
+  );
+
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'production'], {
     error: 'doit valoir « development » ou « production »',
@@ -31,8 +42,17 @@ const envSchema = z.object({
   GEMINI_MODEL: z.string().trim().min(1, 'nom exact du modèle requis (ex. copié depuis AI Studio)'),
   GEMINI_MODEL_EXTRACTION: optional,
   GEMINI_MODEL_GROUPING: optional,
+  GEMINI_MODEL_ANALYSIS: optional,
+  GEMINI_MODEL_KEY_IDEAS: optional,
   GEMINI_MODEL_SYNTHESIS: optional,
   GEMINI_MODEL_FURTHER: optional,
+  GEMINI_THINKING: thinkingLevel,
+  GEMINI_THINKING_EXTRACTION: thinkingLevel,
+  GEMINI_THINKING_GROUPING: thinkingLevel,
+  GEMINI_THINKING_ANALYSIS: thinkingLevel,
+  GEMINI_THINKING_KEY_IDEAS: thinkingLevel,
+  GEMINI_THINKING_SYNTHESIS: thinkingLevel,
+  GEMINI_THINKING_FURTHER: thinkingLevel,
   OPENLIBRARY_USER_AGENT: z.string().trim().min(1).default('trace/1.0'),
 });
 

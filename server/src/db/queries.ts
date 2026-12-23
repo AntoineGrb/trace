@@ -1,12 +1,24 @@
 import type { ActiveSession, BookRef, CaptureDto, NoteDto, PassageDto } from '@trace/shared';
 import { and, eq, lte, sql } from 'drizzle-orm';
 import { db, sqlite } from './client.js';
-import { books, readingSessions } from './schema.js';
+import { books, passages, readingSessions } from './schema.js';
 
 // Lectures réutilisées par plusieurs routes. Les agrégats passent par du SQL
 // direct (plus lisible que le constructeur de requêtes pour ce cas).
 
 type BookRow = typeof books.$inferSelect;
+
+/** Passage tel que renvoyé par l'API. */
+export function toPassageDto(passage: typeof passages.$inferSelect): PassageDto {
+  return {
+    id: passage.id,
+    text: passage.text,
+    page: passage.page,
+    unclear: passage.unclear,
+    contextBefore: passage.contextBefore,
+    contextAfter: passage.contextAfter,
+  };
+}
 
 export function toBookRef(book: BookRow): BookRef {
   return {
@@ -114,14 +126,22 @@ type NoteRow = {
   id: number;
   session_id: number | null;
   title: string;
-  reformulation: string;
+  analysis: string | null;
   comment: string | null;
   user_edited: number;
   created_at: number;
   updated_at: number;
 };
 
-type NotePassageRow = { note_id: number; id: number; text: string; page: number | null; unclear: number };
+type NotePassageRow = {
+  note_id: number;
+  id: number;
+  text: string;
+  page: number | null;
+  unclear: number;
+  context_before: string | null;
+  context_after: string | null;
+};
 
 /** « 21-22 », « 9 », ou null si aucune page n'est connue. */
 export function formatPageRange(start: number | null, end: number | null): string | null {
@@ -136,7 +156,7 @@ export function formatPageRange(start: number | null, end: number | null): strin
 export function listBookNotes(bookId: number): NoteDto[] {
   const noteRows = sqlite
     .prepare(
-      `SELECT id, session_id, title, reformulation, comment, user_edited, created_at, updated_at
+      `SELECT id, session_id, title, analysis, comment, user_edited, created_at, updated_at
        FROM notes WHERE book_id = ?`,
     )
     .all(bookId) as NoteRow[];
@@ -144,7 +164,7 @@ export function listBookNotes(bookId: number): NoteDto[] {
 
   const passageRows = sqlite
     .prepare(
-      `SELECT np.note_id, p.id, p.text, p.page, p.unclear
+      `SELECT np.note_id, p.id, p.text, p.page, p.unclear, p.context_before, p.context_after
        FROM note_passages np
        JOIN notes n ON n.id = np.note_id
        JOIN passages p ON p.id = np.passage_id
@@ -162,7 +182,14 @@ export function listBookNotes(bookId: number): NoteDto[] {
   const passagesByNote = new Map<number, PassageDto[]>();
   for (const row of passageRows) {
     const list = passagesByNote.get(row.note_id) ?? [];
-    list.push({ id: row.id, text: row.text, page: row.page, unclear: row.unclear === 1 });
+    list.push({
+      id: row.id,
+      text: row.text,
+      page: row.page,
+      unclear: row.unclear === 1,
+      contextBefore: row.context_before,
+      contextAfter: row.context_after,
+    });
     passagesByNote.set(row.note_id, list);
   }
 
@@ -172,7 +199,7 @@ export function listBookNotes(bookId: number): NoteDto[] {
     return {
       id: row.id,
       title: row.title,
-      reformulation: row.reformulation,
+      analysis: row.analysis,
       comment: row.comment,
       userEdited: row.user_edited === 1,
       sessionNumber: row.session_id === null ? null : (numberOf.get(row.session_id) ?? null),
@@ -190,7 +217,7 @@ export function listBookNotes(bookId: number): NoteDto[] {
   );
 }
 
-/** Une session de ce livre est en cours de consolidation (notes ou synthèse à venir). */
+/** Une session de ce livre est en cours de consolidation (notes, analyses ou points clés à venir). */
 export function isBookUpdating(bookId: number): boolean {
   const row = sqlite
     .prepare("SELECT 1 FROM reading_sessions WHERE book_id = ? AND status = 'consolidating' LIMIT 1")

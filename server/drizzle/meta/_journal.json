@@ -22,6 +22,20 @@
       "when": 1797965734623,
       "tag": "0002_further_user_edited",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1798039439565,
+      "tag": "0003_ai_rework",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1798039441483,
+      "tag": "0004_ai_rework_cleanup",
+      "breakpoints": true
     }
   ]
 }

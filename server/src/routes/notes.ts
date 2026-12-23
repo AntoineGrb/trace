@@ -8,7 +8,7 @@ import {
 import { eq } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { db } from '../db/client.js';
-import { listBookNotes } from '../db/queries.js';
+import { listBookNotes, toPassageDto } from '../db/queries.js';
 import { notes, passages } from '../db/schema.js';
 import { notFound, parseBody, parseId } from '../http.js';
 import { getBookOr404 } from './books.js';
@@ -32,15 +32,13 @@ export async function noteRoutes(app: FastifyInstance): Promise<void> {
     return { notes: listBookNotes(book.id) };
   });
 
-  // Une note dont le titre ou la reformulation change n'est plus jamais réécrite
-  // par l'IA. Le seul commentaire ne compte pas comme une modification du texte.
+  // Une note dont le titre change n'a plus jamais son titre réécrit par l'IA.
+  // Le seul commentaire ne compte pas comme une modification.
   app.patch('/api/notes/:id', async (request): Promise<NoteDto> => {
     const note = getNoteOr404(parseId(request.params));
     const body = parseBody(updateNoteBodySchema, request.body);
 
-    const textChanged =
-      (body.title !== undefined && body.title !== note.title) ||
-      (body.reformulation !== undefined && body.reformulation !== note.reformulation);
+    const textChanged = body.title !== undefined && body.title !== note.title;
     const commentChanged = body.comment !== undefined && body.comment !== note.comment;
 
     if (textChanged || commentChanged) {
@@ -74,6 +72,6 @@ export async function noteRoutes(app: FastifyInstance): Promise<void> {
       Object.keys(body).length > 0
         ? db.update(passages).set(body).where(eq(passages.id, id)).returning().get()
         : passage;
-    return { id: updated.id, text: updated.text, page: updated.page, unclear: updated.unclear };
+    return toPassageDto(updated);
   });
 }

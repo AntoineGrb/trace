@@ -1,49 +1,17 @@
-import 'react-image-crop/dist/ReactCrop.css';
-
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import { ReactCrop, type PercentCrop } from 'react-image-crop';
 import { useNavigate, useParams } from 'react-router';
 import { useSession } from '../../api/sessions';
 import { Button } from '../../components/Button';
 import { IconButton } from '../../components/IconButton';
-import {
-  IconArrowRight,
-  IconCamera,
-  IconClose,
-  IconCrop,
-  IconHighlighter,
-  IconTrash,
-  IconUndo,
-} from '../../components/icons';
+import { IconArrowRight, IconCamera, IconClose, IconHighlighter, IconTrash, IconUndo } from '../../components/icons';
 import { MonoLabel } from '../../components/MonoLabel';
 import { Spinner } from '../../components/Spinner';
-import { brushFor, drawStrokes, exportEdited, loadWorkingImage, type Rect, type Stroke } from '../../lib/image';
+import { brushFor, drawStrokes, exportEdited, loadWorkingImage, type Stroke } from '../../lib/image';
 import { takePendingPhoto } from '../../lib/pendingPhoto';
 import { uploadQueue, useUploads } from '../../lib/uploadQueue';
 import styles from './EditorScreen.module.css';
 
-type Tool = 'highlight' | 'crop';
-/** Historique pour « Annuler » : un trait, ou un recadrage (avec le cadre précédent). */
-type Action = { type: 'stroke' } | { type: 'crop'; previous: Rect | null };
-
-const FULL_CROP: PercentCrop = { unit: '%', x: 0, y: 0, width: 100, height: 100 };
-
-const toPercent = (rect: Rect, image: { width: number; height: number }): PercentCrop => ({
-  unit: '%',
-  x: (rect.x / image.width) * 100,
-  y: (rect.y / image.height) * 100,
-  width: (rect.width / image.width) * 100,
-  height: (rect.height / image.height) * 100,
-});
-
-const fromPercent = (crop: PercentCrop, image: { width: number; height: number }): Rect => ({
-  x: Math.round((crop.x / 100) * image.width),
-  y: Math.round((crop.y / 100) * image.height),
-  width: Math.round((crop.width / 100) * image.width),
-  height: Math.round((crop.height / 100) * image.height),
-});
-
-/** Écran 4 — Recadrer et surligner, puis envoyer. */
+/** Écran 4 — Surligner, puis envoyer. La page entière part à l'IA : elle lit aussi le texte autour du surlignage. */
 export function EditorScreen() {
   const sessionId = Number(useParams().id);
   const navigate = useNavigate();
@@ -60,14 +28,9 @@ export function EditorScreen() {
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [strokes, setStrokes] = useState<Stroke[]>([]);
-  const [crop, setCrop] = useState<Rect | null>(null);
-  const [cropDraft, setCropDraft] = useState<PercentCrop>(FULL_CROP);
-  const [history, setHistory] = useState<Action[]>([]);
-  const [tool, setTool] = useState<Tool>('highlight');
   const [area, setArea] = useState({ width: 0, height: 0 });
 
   const drawing = useRef<{ pointerId: number; stroke: Stroke } | null>(null);
-  const cropBeforeDrag = useRef<Rect | null>(null);
   const loadToken = useRef(0);
   const frame = useRef(0);
 
@@ -87,10 +50,6 @@ export function EditorScreen() {
       if (token !== loadToken.current) return;
       setImage(working);
       setStrokes([]);
-      setCrop(null);
-      setCropDraft(FULL_CROP);
-      setHistory([]);
-      setTool('highlight');
     } catch {
       if (token === loadToken.current) setLoadError('Impossible d’ouvrir cette photo. Reprends-la.');
     } finally {
@@ -170,7 +129,7 @@ export function EditorScreen() {
   };
 
   const onPointerDown = (event: ReactPointerEvent<HTMLCanvasElement>) => {
-    if (tool !== 'highlight' || !image || drawing.current) return;
+    if (!image || drawing.current) return;
     try {
       event.currentTarget.setPointerCapture(event.pointerId);
     } catch {
@@ -195,42 +154,14 @@ export function EditorScreen() {
     if (!current || current.pointerId !== event.pointerId) return;
     drawing.current = null;
     setStrokes((previous) => [...previous, current.stroke]);
-    setHistory((previous) => [...previous, { type: 'stroke' }]);
   };
 
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
 
   // --- Outils ----------------------------------------------------------------------
 
-  const selectTool = (next: Tool) => {
-    if (next === 'crop' && image) setCropDraft(crop ? toPercent(crop, image) : FULL_CROP);
-    setTool(next);
-  };
-
-  const commitCrop = (percent: PercentCrop) => {
-    if (!image || percent.width < 2 || percent.height < 2) return;
-    const next = fromPercent(percent, image);
-    const previous = cropBeforeDrag.current;
-    setCrop(next);
-    setHistory((h) => [...h, { type: 'crop', previous }]);
-  };
-
-  const undo = () => {
-    const last = history.at(-1);
-    if (!last) return;
-    setHistory(history.slice(0, -1));
-    if (last.type === 'stroke') {
-      setStrokes((previous) => previous.slice(0, -1));
-    } else {
-      setCrop(last.previous);
-      if (image) setCropDraft(last.previous ? toPercent(last.previous, image) : FULL_CROP);
-    }
-  };
-
-  const clearHighlight = () => {
-    setStrokes([]);
-    setHistory((h) => h.filter((action) => action.type !== 'stroke'));
-  };
+  const undo = () => setStrokes((previous) => previous.slice(0, -1));
+  const clearHighlight = () => setStrokes([]);
 
   // --- Envoi -------------------------------------------------------------------------
 
@@ -240,16 +171,13 @@ export function EditorScreen() {
     // donc AVANT tout traitement asynchrone (sinon le navigateur le bloque).
     if (next) inputRef.current?.click();
 
-    uploadQueue.enqueue({ sessionId, retakeCaptureId, blob: exportEdited({ image, strokes, crop }) });
+    uploadQueue.enqueue({ sessionId, retakeCaptureId, blob: exportEdited({ image, strokes }) });
 
     if (next) {
       loadToken.current++;
       setImage(null);
       setStrokes([]);
-      setCrop(null);
-      setHistory([]);
       setRetakeCaptureId(null);
-      setTool('highlight');
     } else {
       backToSession();
     }
@@ -260,8 +188,6 @@ export function EditorScreen() {
   const captures = session.data?.captures ?? [];
   const retaken = retakeCaptureId ? captures.find((c) => c.id === retakeCaptureId) : undefined;
   const pageNumber = retaken?.position ?? captures.length + uploads.filter((u) => !u.retakeCaptureId).length + 1;
-
-  const cropPercent = crop && image ? toPercent(crop, image) : null;
 
   return (
     <main className={styles.editor}>
@@ -280,52 +206,18 @@ export function EditorScreen() {
 
       <div ref={areaRef} className={styles.area}>
         {image && !loading && (
-          <ReactCrop
-            className={styles.cropper}
-            crop={tool === 'crop' ? cropDraft : undefined}
-            disabled={tool !== 'crop'}
-            keepSelection
-            ruleOfThirds={false}
-            onDragStart={() => (cropBeforeDrag.current = crop)}
-            onChange={(_pixels, percent) => setCropDraft(percent)}
-            onComplete={(_pixels, percent) => commitCrop(percent)}
-            ariaLabels={{
-              cropArea: 'Zone recadrée',
-              nwDragHandle: 'Coin haut gauche',
-              nDragHandle: 'Bord haut',
-              neDragHandle: 'Coin haut droit',
-              eDragHandle: 'Bord droit',
-              seDragHandle: 'Coin bas droit',
-              sDragHandle: 'Bord bas',
-              swDragHandle: 'Coin bas gauche',
-              wDragHandle: 'Bord gauche',
-            }}
-          >
-            <div className={styles.stage} style={{ width: stageWidth, height: stageHeight }}>
-              <div ref={baseHostRef} className={styles.base} />
-              <canvas
-                ref={overlayRef}
-                className={styles.highlight}
-                style={{ touchAction: tool === 'highlight' ? 'none' : 'auto' }}
-                onPointerDown={onPointerDown}
-                onPointerMove={onPointerMove}
-                onPointerUp={onPointerEnd}
-                onPointerCancel={onPointerEnd}
-              />
-              {tool !== 'crop' && cropPercent && (
-                <div
-                  className={styles.cropMask}
-                  style={{
-                    left: `${cropPercent.x}%`,
-                    top: `${cropPercent.y}%`,
-                    width: `${cropPercent.width}%`,
-                    height: `${cropPercent.height}%`,
-                  }}
-                  aria-hidden="true"
-                />
-              )}
-            </div>
-          </ReactCrop>
+          <div className={styles.stage} style={{ width: stageWidth, height: stageHeight }}>
+            <div ref={baseHostRef} className={styles.base} />
+            <canvas
+              ref={overlayRef}
+              className={styles.highlight}
+              style={{ touchAction: 'none' }}
+              onPointerDown={onPointerDown}
+              onPointerMove={onPointerMove}
+              onPointerUp={onPointerEnd}
+              onPointerCancel={onPointerEnd}
+            />
+          </div>
         )}
 
         {loading && <Spinner size={32} label="Ouverture de la photo" />}
@@ -351,28 +243,11 @@ export function EditorScreen() {
 
       <div className={styles.tools} aria-hidden={!image}>
         <div className={styles.toolbar} role="toolbar" aria-label="Outils">
-          <button
-            type="button"
-            className={[styles.tool, tool === 'highlight' && styles.toolActive].filter(Boolean).join(' ')}
-            aria-label="Surligner"
-            aria-pressed={tool === 'highlight'}
-            disabled={!image}
-            onClick={() => selectTool('highlight')}
-          >
+          <span className={`${styles.tool} ${styles.toolActive}`} aria-label="Surligneur" role="img">
             <IconHighlighter />
-          </button>
-          <button
-            type="button"
-            className={[styles.tool, tool === 'crop' && styles.toolActive].filter(Boolean).join(' ')}
-            aria-label="Recadrer"
-            aria-pressed={tool === 'crop'}
-            disabled={!image}
-            onClick={() => selectTool('crop')}
-          >
-            <IconCrop />
-          </button>
+          </span>
           <span className={styles.separator} aria-hidden="true" />
-          <button type="button" className={styles.tool} aria-label="Annuler" disabled={history.length === 0} onClick={undo}>
+          <button type="button" className={styles.tool} aria-label="Annuler" disabled={strokes.length === 0} onClick={undo}>
             <IconUndo />
           </button>
           <button
@@ -385,11 +260,7 @@ export function EditorScreen() {
             <IconTrash />
           </button>
         </div>
-        <p className={styles.hint}>
-          {tool === 'crop'
-            ? 'Ajuste le cadre sur la zone utile de la page'
-            : 'Sans surlignage, l’IA repère seule les passages clés'}
-        </p>
+        <p className={styles.hint}>Sans surlignage, l’IA repère seule les passages clés</p>
       </div>
 
       <footer className={styles.footer}>

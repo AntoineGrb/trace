@@ -20,6 +20,12 @@ export const extractionOutputSchema = z.object({
     .array(
       z.object({
         text: z.string().min(1).describe('Le passage recopié mot pour mot.'),
+        contextBefore: z
+          .string()
+          .describe('Le texte qui précède immédiatement le passage, recopié mot pour mot (chaîne vide s’il n’y a rien).'),
+        contextAfter: z
+          .string()
+          .describe('Le texte qui suit immédiatement le passage, recopié mot pour mot (chaîne vide s’il n’y a rien).'),
         page: z
           .number()
           .int()
@@ -58,10 +64,6 @@ export const groupingOutputSchema = z.object({
           .nullable()
           .describe('Id de la note existante qui reçoit ces passages, ou null pour une nouvelle note.'),
         title: z.string().min(1).describe('Titre court du concept (3 à 7 mots), sans guillemets.'),
-        reformulation: z
-          .string()
-          .min(1)
-          .describe('Deux à quatre phrases en français, fidèles aux passages.'),
         passageIds: z.array(z.number().int()).min(1).describe('Ids des passages rattachés à cette note.'),
       }),
     )
@@ -70,17 +72,57 @@ export const groupingOutputSchema = z.object({
 });
 export type GroupingOutput = z.infer<typeof groupingOutputSchema>;
 
-/** Traitement 3 : synthèse du livre, régénérée en entier à partir des notes. */
-export const synthesisOutputSchema = z.object({
-  summary: z
-    .string()
-    .min(1)
-    .describe('Résumé en prose, 3 à 5 phrases. Au plus une expression-clé entourée de ** **.'),
+/** Analyse des notes (après le regroupement) : une analyse par note demandée. */
+export const analysisOutputSchema = z.object({
+  analyses: z
+    .array(
+      z.object({
+        noteId: z.number().int().describe('Id de la note analysée.'),
+        analysis: z
+          .string()
+          .min(1)
+          .describe('L’analyse en français : deux ou trois courts paragraphes séparés par une ligne vide.'),
+      }),
+    )
+    .describe('Une analyse par note demandée.'),
+});
+export type AnalysisOutput = z.infer<typeof analysisOutputSchema>;
+
+/** Points clés des notes (après l'analyse) : régénérés en entier à partir de toutes les notes. */
+export const keyIdeasOutputSchema = z.object({
   keyIdeas: z
     .array(z.string().min(1))
     .min(1)
     .max(10)
-    .describe('Idées clés du livre, une phrase chacune.'),
+    .describe('Ce que le lecteur a retenu du livre, une phrase courte par idée.'),
+});
+export type KeyIdeasOutput = z.infer<typeof keyIdeasOutputSchema>;
+
+/** Traitement 3 : synthèse du livre lui-même, à partir de recherches web. */
+export const synthesisOutputSchema = z.object({
+  status: z
+    .enum(['ok', 'insufficient'])
+    .describe('ok si le livre est identifié avec certitude et assez documenté pour une synthèse substantielle ; sinon insufficient.'),
+  reason: z
+    .string()
+    .nullable()
+    .describe('Si insufficient : une phrase en français qui dit pourquoi. Sinon null.'),
+  summary: z
+    .string()
+    .describe('Le propos du livre en 3 à 5 phrases, au plus une expression-clé entourée de ** **. Chaîne vide si insufficient.'),
+  context: z
+    .string()
+    .nullable()
+    .describe('Contexte de parution et de pensée en 2 à 4 phrases, ou null si inconnu.'),
+  themes: z
+    .array(
+      z.object({
+        title: z.string().min(1).describe('Titre court du point (3 à 7 mots).'),
+        text: z.string().min(1).describe('Le point développé en 3 à 5 phrases.'),
+      }),
+    )
+    .max(12)
+    .describe('Les principaux points abordés par le livre, dans l’ordre du livre si possible. Liste vide si insufficient.'),
 });
 export type SynthesisOutput = z.infer<typeof synthesisOutputSchema>;
 

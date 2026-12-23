@@ -2,7 +2,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { useBook } from '../../api/books';
-import { useFurther } from '../../api/further';
 import { queryKeys } from '../../api/queryClient';
 import { useSynthesis } from '../../api/synthesis';
 import { BookCover } from '../../components/BookCover';
@@ -16,15 +15,15 @@ import { joinMeta, plural } from '../../lib/format';
 import { useStartReading } from '../session/useStartReading';
 import { BookMenu } from './BookMenu';
 import styles from './BookScreen.module.css';
-import { FurtherTab } from './FurtherTab';
 import { NotesTab } from './NotesTab';
 import { SynthesisTab } from './SynthesisTab';
 
-type Tab = 'synthese' | 'notes' | 'plus-loin';
+// L'onglet « Plus loin » est mis de côté (son API et son worker restent, sans interface).
+type Tab = 'synthese' | 'notes';
 
-const parseTab = (value: string | null): Tab => (value === 'notes' || value === 'plus-loin' ? value : 'synthese');
+const parseTab = (value: string | null): Tab => (value === 'notes' ? value : 'synthese');
 
-/** Écran 6 — Fiche livre : en-tête, « Reprendre la lecture », onglets Synthèse / Notes / Plus loin. */
+/** Écran 6 — Fiche livre : en-tête, « Reprendre la lecture », onglets Synthèse / Notes. */
 export function BookScreen() {
   const bookId = Number(useParams().id);
   const navigate = useNavigate();
@@ -32,7 +31,6 @@ export function BookScreen() {
   const [params, setParams] = useSearchParams();
   const book = useBook(bookId);
   const synthesis = useSynthesis(bookId);
-  const further = useFurther(bookId);
   const reading = useStartReading();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -40,7 +38,7 @@ export function BookScreen() {
   const focusNoteId = Number(params.get('note')) || null;
   const setTab = (value: Tab) => setParams(value === 'synthese' ? {} : { tab: value }, { replace: true });
 
-  // Fin de la consolidation : notes et synthèse sont relues.
+  // Fin de la consolidation : notes (analyses) et points clés sont relus.
   const updating = book.data?.updating ?? false;
   const wasUpdating = useRef(updating);
   useEffect(() => {
@@ -111,7 +109,6 @@ export function BookScreen() {
           tabs={[
             { value: 'synthese', label: 'Synthèse' },
             { value: 'notes', label: data.notesCount > 0 ? `Notes · ${data.notesCount}` : 'Notes' },
-            { value: 'plus-loin', label: 'Plus loin' },
           ]}
         />
       </div>
@@ -119,23 +116,16 @@ export function BookScreen() {
       {updating && (
         <p className={styles.updating} role="status">
           <span className={styles.updatingDot} />
-          Notes et synthèse en cours de mise à jour…
+          Notes en cours de mise à jour…
         </p>
       )}
 
       <div className={styles.panel} role="tabpanel">
-        {tab === 'synthese' && <SynthesisTab query={synthesis} />}
+        {tab === 'synthese' && <SynthesisTab bookId={bookId} query={synthesis} />}
         {tab === 'notes' && <NotesTab bookId={bookId} focusNoteId={focusNoteId} />}
-        {tab === 'plus-loin' && <FurtherTab bookId={bookId} query={further} />}
       </div>
 
-      <BookMenu
-        book={data}
-        open={menuOpen}
-        onClose={() => setMenuOpen(false)}
-        synthesis={synthesis.data?.synthesis ?? null}
-        further={further.data?.further ?? null}
-      />
+      <BookMenu book={data} open={menuOpen} onClose={() => setMenuOpen(false)} />
 
       {reading.dialog}
     </main>

@@ -1,6 +1,6 @@
 import { index, integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
-// Les 8 tables du cadrage, avec les ajouts du plan d'implémentation (§ 3).
+// Les tables du cadrage, avec les ajouts du plan d'implémentation (§ 3).
 // Toutes les dates sont des entiers en millisecondes.
 
 const createdAt = () =>
@@ -18,6 +18,8 @@ export const books = sqliteTable('books', {
   /** Fichier local dans DATA_DIR/covers. */
   coverPath: text('cover_path'),
   openLibraryId: text('open_library_id'),
+  /** ISBN normalisé : sans lui, pas de synthèse du livre. */
+  isbn: text('isbn'),
   createdAt: createdAt(),
 });
 
@@ -36,7 +38,7 @@ export const readingSessions = sqliteTable(
       .notNull()
       .default('active'),
     comment: text('comment'),
-    consolidationStep: text('consolidation_step', { enum: ['notes', 'synthesis'] }),
+    consolidationStep: text('consolidation_step', { enum: ['notes', 'analysis', 'key_ideas'] }),
     error: text('error'),
   },
   (table) => [
@@ -91,6 +93,9 @@ export const passages = sqliteTable(
     text: text('text').notNull(),
     page: integer('page'),
     unclear: integer('unclear', { mode: 'boolean' }).notNull().default(false),
+    /** Texte autour du passage sur la photo, mot pour mot (contexte de l'analyse, hors recherche). */
+    contextBefore: text('context_before'),
+    contextAfter: text('context_after'),
   },
   (table) => [
     index('passages_capture_idx').on(table.captureId),
@@ -108,11 +113,14 @@ export const notes = sqliteTable(
     /** Session de création. */
     sessionId: integer('session_id').references(() => readingSessions.id, { onDelete: 'set null' }),
     title: text('title').notNull(),
-    reformulation: text('reformulation').notNull(),
+    /** Analyse de l'IA ; null = à (re)générer à l'étape `analysis` de la consolidation. */
+    analysis: text('analysis'),
     comment: text('comment'),
-    /** Une note modifiée à la main n'est plus jamais réécrite par l'IA. */
+    /** Titre modifié à la main : l'IA ne le réécrit plus jamais. */
     userEdited: integer('user_edited', { mode: 'boolean' }).notNull().default(false),
+    /** Version du prompt de regroupement. */
     promptVersion: text('prompt_version'),
+    analysisPromptVersion: text('analysis_prompt_version'),
     createdAt: createdAt(),
     updatedAt: integer('updated_at', { mode: 'timestamp_ms' })
       .notNull()
@@ -140,12 +148,36 @@ export const notePassages = sqliteTable(
   ],
 );
 
+export type SynthesisTheme = { title: string; text: string };
+export type WebSource = { title: string; uri: string };
+
+/** Synthèse du livre lui-même (recherches web), générée quand le livre a un ISBN. */
 export const bookSyntheses = sqliteTable('book_syntheses', {
   bookId: integer('book_id')
     .primaryKey()
     .references(() => books.id, { onDelete: 'cascade' }),
-  summary: text('summary').notNull(),
-  keyIdeas: text('key_ideas', { mode: 'json' }).$type<string[]>().notNull(),
+  status: text('status', { enum: ['pending', 'processing', 'done', 'insufficient', 'error'] })
+    .notNull()
+    .default('pending'),
+  summary: text('summary'),
+  context: text('context'),
+  themes: text('themes', { mode: 'json' }).$type<SynthesisTheme[]>(),
+  sources: text('sources', { mode: 'json' }).$type<WebSource[]>(),
+  /** Statut `insufficient` : la raison donnée par l'IA. */
+  reason: text('reason'),
+  error: text('error'),
+  /** Date de la demande de génération : ordre de la file du worker. */
+  requestedAt: integer('requested_at', { mode: 'timestamp_ms' }),
+  generatedAt: integer('generated_at', { mode: 'timestamp_ms' }),
+  promptVersion: text('prompt_version'),
+});
+
+/** Points clés tirés des notes, régénérés en entier à chaque fin de session. */
+export const bookKeyIdeas = sqliteTable('book_key_ideas', {
+  bookId: integer('book_id')
+    .primaryKey()
+    .references(() => books.id, { onDelete: 'cascade' }),
+  ideas: text('ideas', { mode: 'json' }).$type<string[]>().notNull(),
   notesCount: integer('notes_count').notNull(),
   generatedAt: integer('generated_at', { mode: 'timestamp_ms' }).notNull(),
   promptVersion: text('prompt_version').notNull(),

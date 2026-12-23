@@ -13,6 +13,8 @@ export type SessionPassage = {
   text: string;
   page: number | null;
   unclear: boolean;
+  contextBefore: string | null;
+  contextAfter: string | null;
 };
 
 /** La session a changé pendant l'appel à l'IA (page reprise, supprimée…) : à refaire. */
@@ -27,18 +29,28 @@ export class StaleSessionError extends Error {
 export function loadSessionPassages(sessionId: number): SessionPassage[] {
   const rows = sqlite
     .prepare(
-      `SELECT p.id, c.position AS capture_position, p.text, p.page, p.unclear
+      `SELECT p.id, c.position AS capture_position, p.text, p.page, p.unclear, p.context_before, p.context_after
        FROM passages p JOIN captures c ON c.id = p.capture_id
        WHERE c.session_id = ? AND c.status = 'done'
        ORDER BY c.position, p.position, p.id`,
     )
-    .all(sessionId) as { id: number; capture_position: number; text: string; page: number | null; unclear: number }[];
+    .all(sessionId) as {
+    id: number;
+    capture_position: number;
+    text: string;
+    page: number | null;
+    unclear: number;
+    context_before: string | null;
+    context_after: string | null;
+  }[];
   return rows.map((row) => ({
     id: row.id,
     capturePosition: row.capture_position,
     text: row.text,
     page: row.page,
     unclear: row.unclear === 1,
+    contextBefore: row.context_before,
+    contextAfter: row.context_after,
   }));
 }
 
@@ -115,8 +127,9 @@ function cleanTitle(title: string): string {
 
 /**
  * Applique le regroupement dans une transaction : fusions, rattachements,
- * notes créées ou mises à jour (jamais celles modifiées à la main), puis la
- * session passe à l'étape `synthesis`. Lève `StaleSessionError` si la session
+ * notes créées ou retitrées (jamais un titre modifié à la main), analyses des
+ * notes touchées effacées (l'étape `analysis` les rédige), puis la session
+ * passe à l'étape `analysis`. Lève `StaleSessionError` si la session
  * a changé depuis l'appel à l'IA. Renvoie le nombre de notes créées et touchées.
  */
 export function applyGrouping(input: {
@@ -144,6 +157,7 @@ export function applyGrouping(input: {
     const order = new Map(current.map((passage, index) => [passage.id, index]));
 
     // 2. Fusions : le premier morceau garde son id et sa page ; les suivants disparaissent.
+    // Le contexte va du contexte avant du premier morceau au contexte après du dernier.
     const replacement = new Map<number, number>();
     let merged = 0;
     for (const merge of output.merges) {
@@ -156,6 +170,8 @@ export function applyGrouping(input: {
           text,
           page: first.page ?? pieces.find((piece) => piece.page !== null)?.page ?? null,
           unclear: pieces.some((piece) => piece.unclear),
+          contextBefore: first.contextBefore,
+          contextAfter: pieces.at(-1)!.contextAfter,
         })
         .where(eq(passages.id, first.id))
         .run();
@@ -166,7 +182,7 @@ export function applyGrouping(input: {
     }
 
     // 3. Notes : entrées regroupées par note existante (l'IA peut en citer une deux fois).
-    type Entry = { existingNoteId: number | null; title: string; reformulation: string; passageIds: Set<number> };
+    type Entry = { existingNoteId: number | null; title: string; passageIds: Set<number> };
     const entries: Entry[] = [];
     const byExisting = new Map<number, Entry>();
     for (const note of output.notes) {
@@ -179,7 +195,6 @@ export function applyGrouping(input: {
       const entry: Entry = {
         existingNoteId: note.existingNoteId,
         title: cleanTitle(note.title) || note.title.trim(),
-        reformulation: note.reformulation.trim(),
         passageIds: new Set(ids),
       };
       entries.push(entry);
@@ -201,13 +216,17 @@ export function applyGrouping(input: {
       let noteId: number;
       if (existing) {
         noteId = existing.id;
-        // Une note modifiée à la main n'est jamais réécrite.
-        if (!existing.userEdited) {
-          tx.update(notes)
-            .set({ title: entry.title, reformulation: entry.reformulation, promptVersion, updatedAt: now })
-            .where(eq(notes.id, noteId))
-            .run();
-        }
+        // Un titre modifié à la main n'est jamais réécrit. L'analyse, elle, est
+        // à refaire : la note a reçu de nouveaux passages.
+        tx.update(notes)
+          .set({
+            ...(existing.userEdited ? {} : { title: entry.title, promptVersion }),
+            analysis: null,
+            analysisPromptVersion: null,
+            updatedAt: now,
+          })
+          .where(eq(notes.id, noteId))
+          .run();
       } else {
         // Nouvelle note (ou note existante supprimée par le lecteur pendant l'appel).
         noteId = tx
@@ -216,7 +235,6 @@ export function applyGrouping(input: {
             bookId,
             sessionId,
             title: entry.title,
-            reformulation: entry.reformulation,
             promptVersion,
             createdAt: now,
             updatedAt: now,
@@ -232,9 +250,9 @@ export function applyGrouping(input: {
         .run();
     }
 
-    // 4. Étape suivante : la synthèse.
+    // 4. Étape suivante : l'analyse des notes touchées.
     tx.update(readingSessions)
-      .set({ consolidationStep: 'synthesis', error: null })
+      .set({ consolidationStep: 'analysis', error: null })
       .where(eq(readingSessions.id, sessionId))
       .run();
 

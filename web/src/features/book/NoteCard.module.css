@@ -29,29 +29,26 @@
 }
 
 .title {
-  margin-bottom: 10px;
+  margin-bottom: 16px;
   font-size: 25px;
   line-height: 1.1;
   overflow-wrap: anywhere;
 }
 
-.reformulation {
+.muted {
   color: var(--text-muted);
-  font-size: 17px;
-  line-height: 1.55;
 }
 
 .toggle {
   margin-top: 18px;
 }
 
-/* Passages exacts : encart papier, texte surligné */
+/* Passages exacts : encart papier, texte surligné (contenu principal de la note) */
 
 .passages {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  margin-top: 18px;
 }
 
 .paper {
@@ -64,7 +61,7 @@
 
 .quote {
   margin: 0 0 12px;
-  font-size: 17px;
+  font-size: 18px;
   line-height: 1.6;
 }
 
@@ -108,6 +105,51 @@
   text-decoration: underline;
   text-transform: inherit;
   text-underline-offset: 3px;
+}
+
+/* Analyse de l'IA, dépliable */
+
+.analysis {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 18px;
+  padding: 20px 20px 8px;
+  border-radius: 22px;
+  background: var(--ai-surface);
+}
+
+.analysisLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.analysisText {
+  font-size: 17px;
+  line-height: 1.55;
+}
+
+.contexts {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.contextText {
+  color: var(--text-muted);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.contextMark {
+  padding: 0.05em 0.1em;
+  background: transparent;
+  color: var(--text);
+  box-shadow: inset 0 -0.45em 0 color-mix(in srgb, var(--accent) 35%, transparent);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 
 .hide {

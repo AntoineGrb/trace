@@ -5,6 +5,8 @@ Ce document sert de feuille de route à l'agent qui implémente l'application. I
 - `docs/Cadrage – App de notes de lecture (MVP).md` : le périmètre, les règles IA et le modèle de données. C'est la source de vérité.
 - `docs/maquettes/*.png` : les écrans cibles. Les numéros d'écran cités ici (écran 1, 6b…) renvoient aux noms de fichiers.
 
+> **Révision du 23 décembre 2026** : après les premiers tests, le recadrage, la reformulation des notes, la synthèse tirée des notes et l'onglet « Plus loin » ont été revus (voir la section « Révision du 23 décembre » du cadrage, qui fait foi). Ce plan décrit l'implémentation d'origine ; pour ces sujets, se référer au cadrage et au code (`server/src/ai/`, `worker/consolidation.ts`, `worker/synthesis.ts`).
+
 Règles de travail pour l'agent :
 
 - Avancer **phase par phase, étape par étape**, dans l'ordre. Chaque étape se termine par un critère de fin vérifiable à la main.

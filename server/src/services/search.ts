@@ -29,6 +29,9 @@ export function toFtsQuery(input: string): string | null {
   return terms.map((term) => `"${term}"*`).join(' ');
 }
 
+/** Longueur maximale de l'extrait d'une note trouvée par son titre. */
+const EXCERPT_MAX = 180;
+
 type IndexKind = 'book' | 'note' | 'passage' | 'session_comment' | 'note_comment';
 
 type HitRow = {
@@ -130,11 +133,19 @@ export function search(input: string, type: SearchType): SearchResponse {
     if (hit.kind === 'note' || hit.kind === 'note_comment') noteIds.add(hit.ref_id);
   }
   for (const info of passageInfo.values()) info.noteIds.forEach((id) => noteIds.add(id));
-  const noteRows = selectByIds<{ id: number; book_id: number; title: string; page_start: number | null }>(
+  const noteRows = selectByIds<{
+    id: number;
+    book_id: number;
+    title: string;
+    page_start: number | null;
+    first_passage: string | null;
+  }>(
     (list) => `
       SELECT n.id, n.book_id, n.title,
              (SELECT min(p.page) FROM note_passages np JOIN passages p ON p.id = np.passage_id
-              WHERE np.note_id = n.id) AS page_start
+              WHERE np.note_id = n.id) AS page_start,
+             (SELECT p.text FROM note_passages np JOIN passages p ON p.id = np.passage_id
+              WHERE np.note_id = n.id ORDER BY p.page IS NULL, p.page, p.id LIMIT 1) AS first_passage
       FROM notes n WHERE n.id IN (${list})`,
     [...noteIds],
   );
@@ -170,9 +181,13 @@ export function search(input: string, type: SearchType): SearchResponse {
 
   for (const hit of hits) {
     switch (hit.kind) {
-      case 'note':
-        addNote(hit.ref_id, hit.body_snippet, null, false, hit.title_hl);
+      case 'note': {
+        // Trouvée par son titre : l'extrait est son premier passage.
+        const first = noteById.get(hit.ref_id)?.first_passage ?? '';
+        const excerpt = first.length > EXCERPT_MAX ? `${first.slice(0, EXCERPT_MAX).trimEnd()}…` : first;
+        addNote(hit.ref_id, excerpt, null, excerpt !== '', hit.title_hl);
         break;
+      }
       case 'passage': {
         const info = passageInfo.get(hit.ref_id);
         if (!info) break;

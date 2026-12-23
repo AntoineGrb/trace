@@ -12,10 +12,11 @@ import { and, count, desc, eq, isNotNull, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { db } from '../db/client.js';
 import { findActiveSession, isBookUpdating, toBookRef } from '../db/queries.js';
-import { books, captures, notes, readingSessions } from '../db/schema.js';
+import { books, bookSyntheses, captures, notes, readingSessions } from '../db/schema.js';
 import { HttpError, notFound, parseBody, parseId } from '../http.js';
 import { coverFilePath, coverUrlFor, downloadCover } from '../services/covers.js';
 import { lookupBooks } from '../services/openLibrary.js';
+import { requestSynthesis } from '../services/synthesis.js';
 import { removeUpload } from '../services/uploads.js';
 
 export function getBookOr404(id: number) {
@@ -79,6 +80,7 @@ export async function bookRoutes(app: FastifyInstance): Promise<void> {
           author: body.author,
           year: body.year,
           openLibraryId: body.openLibraryId,
+          isbn: body.isbn,
           coverUrl: body.coverId ? coverUrlFor(body.coverId) : null,
         })
         .returning()
@@ -89,6 +91,8 @@ export async function bookRoutes(app: FastifyInstance): Promise<void> {
       return { book: created, sessionId: session?.id ?? null };
     });
 
+    // Synthèse du livre (recherches web) : seulement avec un ISBN, faite par le worker.
+    if (book.isbn) requestSynthesis(book.id);
     // La couverture arrive en arrière-plan : la création ne l'attend pas.
     if (body.coverId) void downloadCover(book.id, body.coverId, request.log);
 
@@ -107,6 +111,7 @@ export async function bookRoutes(app: FastifyInstance): Promise<void> {
       .get();
     return {
       ...toBookRef(book),
+      isbn: book.isbn,
       notesCount,
       sessionsCount,
       activeSessionId: active?.id ?? null,
@@ -117,8 +122,13 @@ export async function bookRoutes(app: FastifyInstance): Promise<void> {
   app.patch('/api/books/:id', async (request) => {
     const id = parseId(request.params);
     const body = parseBody(updateBookBodySchema, request.body);
-    getBookOr404(id);
+    const before = getBookOr404(id);
     if (Object.keys(body).length > 0) db.update(books).set(body).where(eq(books.id, id)).run();
+    // Nouvel ISBN : nouvelle synthèse. ISBN retiré : plus de synthèse.
+    if (body.isbn !== undefined && body.isbn !== before.isbn) {
+      if (body.isbn) requestSynthesis(id);
+      else db.delete(bookSyntheses).where(eq(bookSyntheses.bookId, id)).run();
+    }
     return toBookRef(getBookOr404(id));
   });
 

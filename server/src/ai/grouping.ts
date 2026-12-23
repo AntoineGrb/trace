@@ -47,7 +47,6 @@ export async function groupPassages(input: {
       notes: output.notes.map((note) => ({
         ...note,
         title: restoreElisions(note.title.trim()),
-        reformulation: restoreElisions(note.reformulation.trim()),
       })),
     },
     promptVersion: groupingPrompt.version,

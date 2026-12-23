@@ -1,4 +1,4 @@
-import type { BookLookupResult, CreateBookBody } from '@trace/shared';
+import { normalizeIsbn, type BookLookupResult, type CreateBookBody } from '@trace/shared';
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { useBookLookup, useCreateBook, useLibrary } from '../../api/books';
@@ -15,7 +15,7 @@ import styles from './AddBookSheet.module.css';
 
 const SEARCH_DELAY_MS = 400;
 
-type Manual = { title: string; author: string; year: string };
+type Manual = { title: string; author: string; year: string; isbn: string };
 
 /** Écran 2 — Nouveau livre : recherche Open Library, ou saisie à la main. */
 export function AddBookSheet() {
@@ -29,17 +29,20 @@ export function AddBookSheet() {
   const lookup = useBookLookup(debounced);
   const [selected, setSelected] = useState<BookLookupResult | null>(null);
   const [manualMode, setManualMode] = useState(false);
-  const [manual, setManual] = useState<Manual>({ title: '', author: '', year: '' });
+  const [manual, setManual] = useState<Manual>({ title: '', author: '', year: '', isbn: '' });
   const [confirmingConflict, setConfirmingConflict] = useState(false);
 
   const close = () => void navigate('/', { replace: true });
 
   const manualYear = manual.year.trim() === '' ? null : Number(manual.year);
-  const manualValid = manual.title.trim() !== '' && (manualYear === null || Number.isInteger(manualYear));
+  const manualIsbn = manual.isbn.trim() === '' ? null : normalizeIsbn(manual.isbn);
+  const manualIsbnValid = manual.isbn.trim() === '' || manualIsbn !== null;
+  const manualValid =
+    manual.title.trim() !== '' && (manualYear === null || Number.isInteger(manualYear)) && manualIsbnValid;
 
   const body: Omit<CreateBookBody, 'startSession'> | null = manualMode
     ? manualValid
-      ? { title: manual.title.trim(), author: manual.author.trim() || null, year: manualYear }
+      ? { title: manual.title.trim(), author: manual.author.trim() || null, year: manualYear, isbn: manualIsbn }
       : null
     : selected
       ? {
@@ -48,6 +51,7 @@ export function AddBookSheet() {
           year: selected.year,
           openLibraryId: selected.openLibraryId,
           coverId: selected.coverId,
+          isbn: selected.isbn,
         }
       : null;
 
@@ -157,6 +161,9 @@ export function AddBookSheet() {
                     <span className={styles.resultText}>
                       <span className={styles.resultTitle}>{result.title}</span>
                       <span className={styles.muted}>{joinMeta(result.author, result.year)}</span>
+                      {isSelected && !result.isbn && (
+                        <span className={styles.muted}>Pas d’ISBN connu : pas de synthèse du livre.</span>
+                      )}
                     </span>
                     {isSelected && (
                       <span className={styles.check} aria-hidden="true">
@@ -218,6 +225,17 @@ export function AddBookSheet() {
               value={manual.year}
               aria-invalid={manual.year.trim() !== '' && !Number.isInteger(manualYear)}
               onChange={(event) => setManual({ ...manual, year: event.target.value })}
+            />
+          </label>
+          <label className={styles.field}>
+            <MonoLabel>ISBN · pour la synthèse du livre</MonoLabel>
+            <input
+              className={styles.input}
+              inputMode="numeric"
+              autoComplete="off"
+              value={manual.isbn}
+              aria-invalid={!manualIsbnValid}
+              onChange={(event) => setManual({ ...manual, isbn: event.target.value })}
             />
           </label>
           <p className={styles.manualLink}>

@@ -1,14 +1,14 @@
 # Cadrage – App de notes de lecture (MVP)
 
-21 déc. 2026 · @Antoine
+21 déc. 2026 · @Antoine · révisé le 23 déc. 2026 après les premiers tests (voir « Révision du 23 décembre »)
 
 ## Contexte et objectif
 
-Objectif : garder une trace fiable et reformulée de ce que j’apprends en lisant des livres papier, sans casser le rythme de lecture.
+Objectif : garder une trace fiable de ce que j’apprends en lisant des livres papier, sans casser le rythme de lecture.
 
 - **Usage** : personnel, un seul utilisateur, principalement à domicile.
-- **Entrée principale** : photo d’une page (surlignée au feutre, surlignée dans l’app, ou recadrée), de une phrase à une page.
-- **Valeur attendue** : des notes reformulées par concept, une synthèse du livre qui s’enrichit au fil des sessions, et un contenu « Pour aller plus loin » pour nourrir la réflexion.
+- **Entrée principale** : photo d’une page entière, surlignée au feutre ou dans l’app (sans surlignage, l’IA choisit les passages clés).
+- **Valeur attendue** : des notes par concept dont le contenu principal est le passage exact surligné, avec une analyse de l’IA dépliable ; une synthèse du livre lui-même (recherches web) ; les points clés de mes notes.
 - **Langue** : français uniquement.
 - **Hors objectif** : pas de SaaS, pas de publication sur un store.
 
@@ -18,15 +18,16 @@ Objectif : garder une trace fiable et reformulée de ce que j’apprends en lisa
 | --- | --- |
 | Bibliothèque de livres (titre, auteur, couverture) | Magazines, articles, vidéos |
 | Session de lecture liée à un livre | Widget d’écran d’accueil |
-| Capture photo avec recadrage et surligneur | Note vocale |
+| Capture photo avec surligneur (sans recadrage) | Note vocale |
 | Saisie texte secondaire | Mode hors ligne |
-| Extraction et reformulation par l’IA, une note par concept | Thématiques transverses entre livres |
+| Extraction par l’IA (passage + texte autour), une note par concept, analyse dépliable | Thématiques transverses entre livres |
 | Commentaire personnel facultatif en fin de session | Recherche sémantique, chat sur les notes |
-| Synthèse du livre (résumé + idées clés), mise à jour automatique | Quiz, répétition espacée |
-| « Pour aller plus loin » : contexte, concepts liés, critiques, questions de réflexion | Notifications |
+| Synthèse du livre (recherches web, si ISBN) + points clés des notes | Quiz, répétition espacée |
+| | Notifications |
 | Modification libre de tout le contenu | Vues visuelles, graphe |
 | Recherche par mot-clé | Multi-utilisateur |
 | | Export Markdown d’un livre |
+| | « Pour aller plus loin » (mis de côté le 23 déc., à repenser) |
 
 ## Parcours utilisateur
 
@@ -34,36 +35,35 @@ Une session de lecture se déroule en cinq temps, sans attendre l’IA entre deu
 
 1. **Choisir le livre** dans la bibliothèque, ou en ajouter un : recherche par titre via Open Library, ou saisie manuelle.
 2. **Démarrer la session** : le livre devient le livre actif, toutes les captures s’y rattachent.
-3. **Enchaîner les captures** : photo, puis recadrage ou surlignage au doigt (l’un, l’autre ou aucun), puis envoi. L’écran revient aussitôt à l’appareil photo. Une saisie texte reste possible.
-4. **Terminer la session** : l’IA regroupe les passages en notes par concept et met à jour la synthèse du livre. Un champ facultatif permet d’ajouter un commentaire personnel.
-5. **Consulter plus tard** : fiche livre avec synthèse, notes, sources exactes et « Pour aller plus loin ». Tout le contenu est modifiable.
+3. **Enchaîner les captures** : photo, puis surlignage au doigt (facultatif), puis envoi. L’écran revient aussitôt à l’appareil photo. Une saisie texte reste possible.
+4. **Terminer la session** : l’IA regroupe les passages en notes par concept, analyse les notes touchées et met à jour les points clés. Un champ facultatif permet d’ajouter un commentaire personnel.
+5. **Consulter plus tard** : fiche livre avec la synthèse du livre, mes points clés et mes notes (passages exacts, analyse dépliable).
 
 ## Fonctionnalités détaillées
 
 ### Bibliothèque
 
 - Liste des livres, triée par dernière session, avec couverture, titre, auteur et nombre de notes.
-- Ajout d’un livre : recherche par titre dans Open Library (titre, auteur, couverture remplis seuls), ou saisie manuelle.
+- Ajout d’un livre : recherche par titre ou ISBN dans Open Library (titre, auteur, couverture et ISBN remplis seuls), ou saisie manuelle (ISBN facultatif). Sans ISBN, pas de synthèse du livre (cas d’un magazine, par exemple).
 
 ### Capture
 
 - Photo via l’appareil photo natif (`<input type="file" accept="image/*" capture="environment">`).
-- Éditeur minimal, deux outils seulement : **recadrer** et **surligner** (pinceau jaune semi-transparent, bouton annuler).
+- Éditeur minimal, un seul outil : **surligner** (pinceau jaune semi-transparent, annuler, effacer). Pas de recadrage : la page entière part à l’IA, qui lit aussi le texte autour du surlignage.
 - Redimensionnement côté client avant envoi (côté long environ 2 000 px, JPEG) pour accélérer l’upload.
 - Chaque capture affiche son statut : envoyée, en traitement, prête, erreur (avec bouton relancer).
 - Saisie texte : un champ libre, traité comme une capture.
 
 ### Fin de session
 
-- Bouton « Terminer la session » : regroupement en notes par concept, puis mise à jour de la synthèse.
+- Bouton « Terminer la session » : regroupement en notes par concept, analyse des notes touchées, puis mise à jour des points clés.
 - Champ facultatif « Mon commentaire » sur la session.
 
 ### Fiche livre
 
-- **Synthèse** : résumé en prose + liste d’idées clés, mise à jour à chaque fin de session.
-- **Notes** : titre du concept, reformulation, passages exacts dépliables avec numéro de page, commentaire.
-- **Pour aller plus loin** : contexte, concepts liés, critiques, questions de réflexion. Généré à la demande, régénérable.
-- Tout est modifiable à la main. Une note modifiée par l’utilisateur n’est plus jamais réécrite par l’IA.
+- **Synthèse** : d’abord la synthèse du livre lui-même (propos, contexte, 5 à 10 grands points, sources consultées), rédigée par l’IA à partir de recherches web, générée une fois à l’ajout d’un livre avec ISBN et régénérable ; si les informations trouvées ne suffisent pas, l’IA le dit et ne propose pas de synthèse. En dessous, « Mes points clés » : les idées tirées de mes notes, régénérées à chaque fin de session.
+- **Notes** : titre du concept, passages exacts surlignés (le contenu principal) avec numéro de page, puis « Voir l’analyse » : l’analyse de l’IA (sens du passage, portée, nuance) et les passages replacés dans leur contexte. Commentaire personnel.
+- Titre et commentaire des notes, texte et page des passages, livre (dont l’ISBN) sont modifiables. Un titre modifié à la main n’est plus jamais réécrit par l’IA. La synthèse et l’analyse ne sont pas modifiables : elles se régénèrent.
 
 ### Recherche
 
@@ -71,43 +71,49 @@ Une session de lecture se déroule en cinq temps, sans attendre l’IA entre deu
 
 ## Rôle de l’IA
 
-L’IA intervient en quatre traitements. Les deux premiers sont séparés exprès : un concept peut tenir sur deux photos, ce qu’un traitement photo par photo ne peut pas voir.
+L’IA intervient en cinq traitements, gardés séparés. Extraction et regroupement le sont exprès : un concept peut tenir sur deux photos, ce qu’un traitement photo par photo ne peut pas voir.
 
 | Traitement | Déclencheur | Entrée | Sortie (JSON) | Sources autorisées |
 | --- | --- | --- | --- | --- |
-| 1. Extraction | Chaque photo, en arrière-plan | Image (surlignage incrusté), titre du livre | Passages exacts, numéro de page si lisible | Image seule |
-| 2. Regroupement en notes | Fin de session | Passages de la session, notes existantes du livre | Notes par concept : titre, reformulation, passages liés | Passages seuls |
-| 3. Synthèse du livre | Après le traitement 2 | Toutes les notes du livre | Résumé + 5 à 10 idées clés | Notes seules |
-| 4. Pour aller plus loin | À la demande | Titre, auteur, synthèse | Contexte, concepts liés, critiques, questions de réflexion | Notes + connaissances du modèle |
+| 1. Extraction | Chaque photo, en arrière-plan | Image (surlignage incrusté), titre du livre | Passages exacts, texte autour de chacun (jusqu’à 5 phrases avant et après), numéro de page si lisible | Image seule |
+| 2. Regroupement en notes | Fin de session | Passages de la session, notes existantes du livre (titre, début des passages) | Notes par concept : titre, passages liés | Passages seuls |
+| 2 bis. Analyse des notes | Après le traitement 2, par lots de 8 | Notes touchées : titre, passages et leur contexte, commentaire | Une analyse par note (80 à 160 mots) | Passages, contexte + connaissances du modèle |
+| 2 ter. Points clés | Après l’analyse | Toutes les notes du livre (titre, passages, commentaire) | 5 à 10 points clés | Notes seules |
+| 3. Synthèse du livre | Ajout d’un livre avec ISBN, changement d’ISBN, ou à la demande | Titre, auteur, année, ISBN | Résumé, contexte, 5 à 10 grands points ; ou « pas assez d’informations » | Recherche Google seule (deux appels : recherche documentaire, puis rédaction à partir du seul rapport) |
+
+« Pour aller plus loin » (ancien traitement 4) est mis de côté : son API et son worker restent, sans interface.
 
 Règles communes :
 
 - **Extraction mot pour mot** : si un passage surligné est illisible ou coupé, l’IA le signale au lieu de compléter.
-- **Priorité au surlignage** : avec surlignage (feutre ou app), seuls les passages surlignés sont extraits. Sans surlignage, l’IA retient les passages clés de la zone recadrée.
+- **Priorité au surlignage** : avec surlignage (feutre ou app), seuls les passages surlignés sont extraits. Un surlignage continu forme un seul passage. Sans surlignage, l’IA retient les passages clés de la page.
 - **Deux pages** : un passage coupé entre deux photos consécutives est recollé au traitement 2.
-- **Synthèse régénérée en entier** à partir de toutes les notes, plutôt qu’enrichie par ajouts successifs. Avec quelques dizaines de notes, le coût est négligeable et on évite que la synthèse dérive au fil des versions.
-- **Notes modifiées à la main** : transmises comme contexte, jamais réécrites.
+- **Contexte mot pour mot** : le texte autour d’un passage suit les mêmes règles que le passage ; il sert à l’analyse, pas à la recherche.
+- **Points clés régénérés en entier** à partir de toutes les notes, plutôt qu’enrichis par ajouts successifs.
+- **Synthèse du livre fondée sur le web** : sans aucune page trouvée, ou si le rapport ne permet pas d’identifier le livre, pas de synthèse. Les sources consultées sont affichées.
+- **Titres modifiés à la main** : transmis comme contexte, jamais réécrits. L’analyse d’une note est refaite quand elle reçoit de nouveaux passages.
 - **Sorties en JSON validé** côté serveur (schéma Zod). Une réponse invalide est relancée une fois, puis la capture passe en erreur.
 - **Prompts versionnés** dans le code, et la version utilisée est enregistrée avec chaque résultat.
 
 ## Modèle de données
 
-Huit tables SQLite. La photo n’est stockée que le temps du traitement, puis supprimée ; seuls les passages extraits restent.
+Neuf tables SQLite. La photo n’est stockée que le temps du traitement, puis supprimée ; seuls les passages extraits (et leur contexte) restent.
 
 | Table | Champs principaux | Rôle |
 | --- | --- | --- |
-| `books` | id, title, author, cover\_url, open\_library\_id, created\_at | Le livre |
+| `books` | id, title, author, cover\_url, open\_library\_id, isbn, created\_at | Le livre |
 | `reading_sessions` | id, book\_id, started\_at, ended\_at, status, comment | Une session de lecture et son commentaire perso |
 | `captures` | id, session\_id, position, kind (photo/texte), image\_path (temporaire), status, error, prompt\_version | Une photo ou une saisie texte et son état de traitement |
-| `passages` | id, capture\_id, book\_id, text, page, unclear | Phrase exacte extraite |
-| `notes` | id, book\_id, session\_id, title, reformulation, user\_edited, created\_at, updated\_at | Un concept reformulé |
+| `passages` | id, capture\_id, book\_id, text, page, unclear, context\_before, context\_after | Phrase exacte extraite et le texte autour |
+| `notes` | id, book\_id, session\_id, title, analysis, user\_edited, created\_at, updated\_at | Un concept et l’analyse de l’IA |
 | `note_passages` | note\_id, passage\_id | Lien entre une note et ses sources exactes |
-| `book_syntheses` | book\_id, summary, key\_ideas (JSON), notes\_count, generated\_at, prompt\_version | Synthèse courante du livre |
-| `book_further` | book\_id, context, related\_concepts, critiques, questions (JSON), generated\_at | Contenu « Pour aller plus loin » |
+| `book_syntheses` | book\_id, status, summary, context, themes, sources (JSON), reason, generated\_at, prompt\_version | Synthèse du livre (recherches web) |
+| `book_key_ideas` | book\_id, ideas (JSON), notes\_count, generated\_at, prompt\_version | Points clés tirés des notes |
+| `book_further` | book\_id, context, related\_concepts, critiques, questions (JSON), generated\_at | Contenu « Pour aller plus loin » (en sommeil) |
 
-Recherche : une table virtuelle FTS5 indexe `books.title`, `notes.title`, `notes.reformulation`, `passages.text` et `reading_sessions.comment`.
+Recherche : une table virtuelle FTS5 indexe `books.title`, `notes.title`, `notes.comment`, `passages.text` et `reading_sessions.comment` (ni le contexte des passages, ni les textes de l’IA).
 
-Statuts d’une capture : `uploaded` → `processing` → `done` ou `error`. Une session passe de `active` à `consolidating`, puis `closed`.
+Statuts d’une capture : `uploaded` → `processing` → `done` ou `error`. Une session passe de `active` à `consolidating` (étapes `notes`, `analysis`, `key_ideas`), puis `closed`. Une synthèse du livre : `pending` → `processing` → `done`, `insufficient` ou `error`.
 
 ## Architecture technique
 
@@ -191,10 +197,10 @@ La phase 1 se teste sur un vrai livre avant d’aller plus loin : si l’enchaî
 
 | Risque | Probabilité | Impact | Parade |
 | --- | --- | --- | --- |
-| Photo mal lue (page courbée, lumière faible, police serrée) | Moyenne | Passages faux ou manquants | Recadrage, statut « peu lisible » remonté par l’IA, passage exact toujours consultable et modifiable |
-| Reformulation qui trahit le texte | Moyenne | Note trompeuse | Passages exacts liés à chaque note, prompt « fidélité avant style » |
+| Photo mal lue (page courbée, lumière faible, police serrée) | Moyenne | Passages faux ou manquants | Statut « peu lisible » remonté par l’IA, passage exact toujours consultable et modifiable |
+| Analyse qui trahit le texte | Moyenne | Note trompeuse | Le passage exact reste le contenu principal ; l’analyse est repliée, étiquetée « IA · à recouper », et distingue l’auteur de l’interprétation |
 | Mauvais regroupement en concepts | Moyenne | Notes trop découpées ou fourre-tout | Édition libre, fusion et découpe manuelles en V2 si besoin |
-| Inventions dans « Pour aller plus loin » | Élevée sur un livre peu connu | Faux contexte ou fausses critiques | Bandeau « généré par l’IA », pas de citations ni de références précises demandées au modèle |
+| Inventions dans la synthèse du livre | Élevée sur un livre peu connu | Fausse synthèse | Recherche Google obligatoire avant rédaction, rédaction à partir du seul rapport, « pas assez d’informations » plutôt qu’une synthèse inventée, sources affichées |
 | Enchaînement des photos trop lent | Faible à moyenne | Abandon de l’app | Test réel dès la phase 1, caméra intégrée en repli |
 | Perte de données | Faible | Tout l’historique de lecture | Sauvegarde quotidienne hors VPS |
 | Tailscale désactivé sur le téléphone | Moyenne | App inaccessible | Réflexe à prendre, ou bascule vers domaine + Caddy |
@@ -204,8 +210,19 @@ La phase 1 se teste sur un vrai livre avant d’aller plus loin : si l’enchaî
 - [ ] Commentaire perso : un seul par session (proposé ici), ou aussi un par note ?
 - [ ] Accès : Tailscale (recommandé) ou nom de domaine + Caddy ?
 - [ ] Fournisseur IA par défaut : à trancher après le test de la phase 0 bis.
-- [ ] « Pour aller plus loin » : généré à la demande (proposé ici) ou automatiquement à la fin d’un livre ?
+- [ ] « Pour aller plus loin » : mis de côté le 23 déc. ; à repenser (pistes : poser une question au livre, liens entre livres, révision).
 - [ ] Statut « en cours / terminé » sur un livre : hors MVP pour l’instant, à confirmer.
+
+## Révision du 23 décembre
+
+Retours de la première phase de test, et décisions prises :
+
+- **Recadrage retiré** : il ne servait pas. La page entière part à l’IA, ce qui lui donne le texte autour du surlignage.
+- **Contexte des passages** : l’extraction recopie aussi, mot pour mot, jusqu’à 5 phrases avant et après chaque passage. Il nourrit l’analyse, sans entrer dans la recherche.
+- **Notes** : la reformulation de l’IA, redondante, disparaît. Le passage surligné devient le contenu principal ; une analyse de l’IA (passage, contexte, interprétation) est dépliable. Elle est rédigée en fin de session, à part du regroupement, qui reste strictement fidèle aux passages.
+- **Synthèse** : elle porte sur le livre lui-même (recherches web) et non plus sur la somme des notes, qui faisait redite. Seulement pour un livre avec ISBN (pas de synthèse pour un magazine, par exemple). Les points clés des notes restent en dessous.
+- **Plus loin** : mis de côté, jugé trop vide.
+- **Niveau de réflexion** du modèle réglable par traitement (`GEMINI_THINKING_<TRAITEMENT>`).
 
 ## Sources
 

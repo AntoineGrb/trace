@@ -36,6 +36,8 @@ export function useUpdateBook(id: number) {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.book(id) });
       void queryClient.invalidateQueries({ queryKey: queryKeys.library });
+      // Un nouvel ISBN relance la synthèse du livre.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.synthesis(id) });
     },
   });
 }

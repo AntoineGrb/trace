@@ -108,13 +108,6 @@ export const IconHighlighter = (p: IconProps) => (
   </Icon>
 );
 
-export const IconCrop = (p: IconProps) => (
-  <Icon {...p}>
-    <path d="M6 2v14a2 2 0 0 0 2 2h14" />
-    <path d="M2 6h14a2 2 0 0 1 2 2v14" />
-  </Icon>
-);
-
 export const IconUndo = (p: IconProps) => (
   <Icon {...p}>
     <path d="M9 14 4 9l5-5" />
